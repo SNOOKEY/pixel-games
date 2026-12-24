@@ -13,13 +13,15 @@ export const CreatorModal: React.FC<CreatorModalProps> = ({
   onClose,
   onPublished,
 }) => {
+  const [createMode, setCreateMode] = useState<'ai' | 'link'>('ai');
   const [idea, setIdea] = useState('');
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [rules, setRules] = useState('');
   const [category, setCategory] = useState<GameCategory>('action');
   const [playUrl, setPlayUrl] = useState('');
-  const [accentColor, setAccentColor] = useState('#6366f1');
+  const [htmlCode, setHtmlCode] = useState<string | null>(null);
+  const [accentColor, setAccentColor] = useState('#ffb703');
   const [thumbnailEmoji, setThumbnailEmoji] = useState('🕹️');
   const [assisting, setAssisting] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -27,6 +29,32 @@ export const CreatorModal: React.FC<CreatorModalProps> = ({
   const [moderationNote, setModerationNote] = useState<string | null>(null);
 
   if (!isOpen) return null;
+
+  const handleGenerateGame = async () => {
+    if (!idea.trim()) {
+      setError('Describe your game prompt first!');
+      return;
+    }
+    setError(null);
+    setAssisting(true);
+    try {
+      const res = await api.generateGame(idea);
+      setTitle(res.title);
+      setDescription(res.description);
+      setRules(res.rules);
+      setCategory(res.category);
+      setThumbnailEmoji(res.thumbnailEmoji);
+      setAccentColor(res.accentColor);
+      setHtmlCode(res.htmlCode);
+      setModerationNote(
+        `AI built a playable ${res.category.toUpperCase()} game (${res.source === 'llm' ? 'Live LLM' : 'Arcade Engine'})!`,
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'AI game generation failed');
+    } finally {
+      setAssisting(false);
+    }
+  };
 
   const handleAiAssist = async () => {
     setError(null);
@@ -45,6 +73,10 @@ export const CreatorModal: React.FC<CreatorModalProps> = ({
 
   const handlePublish = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (createMode === 'ai' && !htmlCode) {
+      setError('Click "✨ Generate Game" first to build your playable game.');
+      return;
+    }
     setError(null);
     setModerationNote(null);
     setSubmitting(true);
@@ -53,7 +85,7 @@ export const CreatorModal: React.FC<CreatorModalProps> = ({
         title,
         description,
         rules,
-        playUrl,
+        playUrl: createMode === 'link' ? playUrl : '',
       });
       if (!mod.approved) {
         setError(`Moderation check failed: ${mod.reason}`);
@@ -67,7 +99,8 @@ export const CreatorModal: React.FC<CreatorModalProps> = ({
         description,
         rules,
         category,
-        playUrl,
+        playUrl: createMode === 'link' ? playUrl : undefined,
+        htmlCode: createMode === 'ai' ? htmlCode ?? undefined : undefined,
         accentColor,
         thumbnailEmoji,
       });
@@ -77,6 +110,7 @@ export const CreatorModal: React.FC<CreatorModalProps> = ({
       setDescription('');
       setRules('');
       setPlayUrl('');
+      setHtmlCode(null);
       onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to publish game');
@@ -90,7 +124,7 @@ export const CreatorModal: React.FC<CreatorModalProps> = ({
       <div className="modal-card">
         <div className="modal-header">
           <div>
-            <span className="creator-pill">CREATOR STUDIO</span>
+            <span className="creator-pill">CREATOR STUDIO // クリエイター</span>
             <h2>Publish a Game to the Feed</h2>
           </div>
           <button
@@ -103,23 +137,58 @@ export const CreatorModal: React.FC<CreatorModalProps> = ({
           </button>
         </div>
 
+        <div className="auth-tabs">
+          <button
+            type="button"
+            className={createMode === 'ai' ? 'active' : ''}
+            onClick={() => {
+              setCreateMode('ai');
+              setError(null);
+            }}
+          >
+            ✨ Create with AI Prompt
+          </button>
+          <button
+            type="button"
+            className={createMode === 'link' ? 'active' : ''}
+            onClick={() => {
+              setCreateMode('link');
+              setError(null);
+            }}
+          >
+            🔗 Link External Game
+          </button>
+        </div>
+
         <div className="ai-assist-box">
           <label>
-            AI Creator Assistant (describe your game idea)
+            {createMode === 'ai'
+              ? 'Describe the game you want AI to build & categorize'
+              : 'AI Creator Assistant (auto-fill metadata)'}
             <div className="ai-assist-row">
               <input
                 type="text"
-                placeholder="e.g. Retro space dodge game with neon asteroids"
+                placeholder={
+                  createMode === 'ai'
+                    ? 'e.g. Fast neon asteroid dodge or soccer ball catcher'
+                    : 'e.g. Retro space dodge game with neon asteroids'
+                }
                 value={idea}
                 onChange={(e) => setIdea(e.target.value)}
               />
               <button
                 type="button"
                 className="btn-secondary"
-                onClick={handleAiAssist}
+                onClick={
+                  createMode === 'ai' ? handleGenerateGame : handleAiAssist
+                }
                 disabled={assisting}
               >
-                {assisting ? 'Generating...' : '✨ Auto-Fill'}
+                {assisting
+                  ? 'Building...'
+                  : createMode === 'ai'
+                    ? '✨ Generate Game'
+                    : '✨ Auto-Fill'}
               </button>
             </div>
           </label>
@@ -156,7 +225,7 @@ export const CreatorModal: React.FC<CreatorModalProps> = ({
                 maxLength={4}
               />
             </label>
-            <label style={{ width: '90px' }}>
+            <label style={{ width: '76px' }}>
               Accent
               <input
                 type="color"
@@ -166,16 +235,18 @@ export const CreatorModal: React.FC<CreatorModalProps> = ({
             </label>
           </div>
 
-          <label>
-            Game URL / HTML5 Bundle Link *
-            <input
-              type="text"
-              placeholder="https://example.com/my-html5-game"
-              value={playUrl}
-              onChange={(e) => setPlayUrl(e.target.value)}
-              required
-            />
-          </label>
+          {createMode === 'link' && (
+            <label>
+              Game URL / HTML5 Bundle Link *
+              <input
+                type="text"
+                placeholder="https://example.com/my-html5-game"
+                value={playUrl}
+                onChange={(e) => setPlayUrl(e.target.value)}
+                required
+              />
+            </label>
+          )}
 
           <label>
             Short Description *

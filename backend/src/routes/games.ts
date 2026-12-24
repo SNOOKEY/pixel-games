@@ -64,6 +64,7 @@ export function createGamesRouter(store: DataStore): Router {
         rules,
         category,
         playUrl,
+        htmlCode,
         accentColor,
         thumbnailEmoji,
         creatorName,
@@ -73,14 +74,16 @@ export function createGamesRouter(store: DataStore): Router {
         rules?: string;
         category?: 'action' | 'sports';
         playUrl?: string;
+        htmlCode?: string;
         accentColor?: string;
         thumbnailEmoji?: string;
         creatorName?: string;
       };
 
-      if (!title || !description || !playUrl) {
+      if (!title || !description || (!playUrl && !htmlCode)) {
         res.status(400).json({
-          error: 'Title, description, and game URL/bundle link are required.',
+          error:
+            'Title, description, and either an AI-generated game or external URL are required.',
         });
         return;
       }
@@ -91,7 +94,7 @@ export function createGamesRouter(store: DataStore): Router {
         title,
         description,
         rules: cleanRules,
-        playUrl,
+        playUrl: playUrl || undefined,
       });
 
       if (!moderation.approved) {
@@ -102,6 +105,7 @@ export function createGamesRouter(store: DataStore): Router {
         return;
       }
 
+      const isAiGenerated = Boolean(htmlCode?.trim());
       const game: Game = {
         id: `game-${crypto.randomUUID()}`,
         slug: toSlug(title),
@@ -109,8 +113,9 @@ export function createGamesRouter(store: DataStore): Router {
         description: description.trim().slice(0, 240),
         rules: cleanRules.slice(0, 320),
         category: category === 'sports' ? 'sports' : 'action',
-        sourceType: 'external',
-        playUrl: playUrl.trim(),
+        sourceType: isAiGenerated ? 'ai_generated' : 'external',
+        playUrl: playUrl?.trim() || null,
+        htmlCode: htmlCode?.trim() || null,
         accentColor: accentColor?.trim() || '#6366f1',
         thumbnailEmoji: thumbnailEmoji?.trim() || '🕹️',
         creatorId: req.user?.id ?? 'community',

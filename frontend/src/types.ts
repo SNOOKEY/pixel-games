@@ -18,8 +18,9 @@ export interface Game {
   description: string;
   rules: string;
   category: GameCategory;
-  sourceType: 'builtin' | 'external';
+  sourceType: 'builtin' | 'external' | 'ai_generated';
   playUrl: string | null;
+  htmlCode?: string | null;
   accentColor: string;
   thumbnailEmoji: string;
   creatorId: string;
@@ -50,4 +51,15 @@ export interface CreatorAssistResult {
   title: string;
   description: string;
   rules: string;
+}
+
+export interface GeneratedGameResult {
+  title: string;
+  description: string;
+  rules: string;
+  category: GameCategory;
+  thumbnailEmoji: string;
+  accentColor: string;
+  htmlCode: string;
+  source: 'llm' | 'builtin';
 }

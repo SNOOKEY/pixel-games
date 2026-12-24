@@ -233,6 +233,7 @@ export class PostgresStore implements DataStore {
       category: r.category === 'sports' ? 'sports' : 'action',
       sourceType: r.source_type as Game['sourceType'],
       playUrl: r.play_url ? String(r.play_url) : null,
+      htmlCode: r.html_code ? String(r.html_code) : null,
       accentColor: String(r.accent_color),
       thumbnailEmoji: String(r.thumbnail_emoji),
       creatorId: String(r.creator_id),
@@ -260,8 +261,8 @@ export class PostgresStore implements DataStore {
 
   async createGame(game: Game): Promise<Game> {
     await this.pool.query(
-      `INSERT INTO games (id, slug, title, description, rules, category, source_type, play_url, accent_color, thumbnail_emoji, creator_id, creator_name, moderation_status, plays_count, created_at)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)`,
+      `INSERT INTO games (id, slug, title, description, rules, category, source_type, play_url, html_code, accent_color, thumbnail_emoji, creator_id, creator_name, moderation_status, plays_count, created_at)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)`,
       [
         game.id,
         game.slug,
@@ -271,6 +272,7 @@ export class PostgresStore implements DataStore {
         game.category,
         game.sourceType,
         game.playUrl,
+        game.htmlCode ?? null,
         game.accentColor,
         game.thumbnailEmoji,
         game.creatorId,

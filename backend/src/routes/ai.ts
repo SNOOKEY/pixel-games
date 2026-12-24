@@ -2,6 +2,7 @@ import { Router } from 'express';
 import {
   assistCreatorMetadata,
   generateCommentary,
+  generatePlayableGame,
   moderateSubmission,
 } from '../services/ai.js';
 
@@ -30,6 +31,16 @@ export function createAiRouter(): Router {
       preferredTitle?: string;
     };
     const result = await assistCreatorMetadata(idea ?? '', preferredTitle);
+    res.json(result);
+  });
+
+  router.post('/generate-game', async (req, res) => {
+    const { prompt } = req.body as { prompt?: string };
+    if (!prompt || prompt.trim().length < 3) {
+      res.status(400).json({ error: 'Please enter a short game prompt.' });
+      return;
+    }
+    const result = await generatePlayableGame(prompt);
     res.json(result);
   });
 

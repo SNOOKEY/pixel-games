@@ -244,6 +244,14 @@ export const GamePlayView: React.FC<GamePlayViewProps> = ({
                 onCommentary={handleCommentary}
                 onMatchEnd={handleMatchEnd}
               />
+            ) : game.sourceType === 'ai_generated' && game.htmlCode ? (
+              <div className="external-game-frame">
+                <iframe
+                  srcDoc={game.htmlCode}
+                  title={game.title}
+                  sandbox="allow-scripts"
+                />
+              </div>
             ) : (
               <div className="external-game-frame">
                 <iframe

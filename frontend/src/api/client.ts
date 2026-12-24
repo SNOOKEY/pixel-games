@@ -3,6 +3,7 @@ import {
   Difficulty,
   Game,
   GameCategory,
+  GeneratedGameResult,
   ModerationResult,
   ScoreEntry,
   User,
@@ -135,7 +136,8 @@ export const api = {
     description: string;
     rules: string;
     category: GameCategory;
-    playUrl: string;
+    playUrl?: string;
+    htmlCode?: string;
     accentColor: string;
     thumbnailEmoji: string;
   }): Promise<{ game: Game; moderation: ModerationResult }> {
@@ -188,6 +190,13 @@ export const api = {
     return apiFetch<CreatorAssistResult>('/api/ai/creator-assist', {
       method: 'POST',
       body: JSON.stringify({ idea, preferredTitle }),
+    });
+  },
+
+  async generateGame(prompt: string): Promise<GeneratedGameResult> {
+    return apiFetch<GeneratedGameResult>('/api/ai/generate-game', {
+      method: 'POST',
+      body: JSON.stringify({ prompt }),
     });
   },
 

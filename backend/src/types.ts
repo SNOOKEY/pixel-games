@@ -17,7 +17,7 @@ export interface PublicUser {
   createdAt: string;
 }
 
-export type GameSourceType = 'builtin' | 'external';
+export type GameSourceType = 'builtin' | 'external' | 'ai_generated';
 export type GameCategory = 'action' | 'sports';
 
 export interface Game {
@@ -29,6 +29,7 @@ export interface Game {
   category: GameCategory;
   sourceType: GameSourceType;
   playUrl: string | null;
+  htmlCode?: string | null;
   accentColor: string;
   thumbnailEmoji: string;
   creatorId: string;

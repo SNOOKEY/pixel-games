@@ -18,6 +18,7 @@ CREATE TABLE IF NOT EXISTS games (
   category TEXT NOT NULL DEFAULT 'action',
   source_type TEXT NOT NULL DEFAULT 'external',
   play_url TEXT,
+  html_code TEXT,
   accent_color TEXT NOT NULL DEFAULT '#6366f1',
   thumbnail_emoji TEXT NOT NULL DEFAULT '🎮',
   creator_id TEXT NOT NULL,

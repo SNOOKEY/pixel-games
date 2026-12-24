@@ -8,6 +8,7 @@ import { LocalJsonStore } from '../src/db/store.ts';
 import {
   assistCreatorMetadata,
   generateCommentary,
+  generatePlayableGame,
   moderateSubmission,
 } from '../src/services/ai.ts';
 
@@ -45,6 +46,10 @@ test('AI commentary and creator assistant return valid outputs', async () => {
   assert.ok(meta.title.length > 0);
   assert.ok(meta.description.length > 10);
   assert.ok(meta.rules.length > 10);
+
+  const aiSport = await generatePlayableGame('fast soccer ball catcher');
+  assert.equal(aiSport.category, 'sports');
+  assert.ok(aiSport.htmlCode.includes('<canvas'));
 });
 
 test('API end-to-end: health, guest auth, games feed, publish, and scores', async () => {
