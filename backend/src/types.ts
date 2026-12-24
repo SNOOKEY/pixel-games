@@ -18,6 +18,7 @@ export interface PublicUser {
 }
 
 export type GameSourceType = 'builtin' | 'external';
+export type GameCategory = 'action' | 'sports';
 
 export interface Game {
   id: string;
@@ -25,6 +26,7 @@ export interface Game {
   title: string;
   description: string;
   rules: string;
+  category: GameCategory;
   sourceType: GameSourceType;
   playUrl: string | null;
   accentColor: string;

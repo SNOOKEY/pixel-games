@@ -3,11 +3,15 @@ import { api, clearStoredAuth, getStoredAuth } from './api/client';
 import { AuthScreen } from './components/AuthScreen';
 import { CreatorModal } from './components/CreatorModal';
 import { GamePlayView } from './components/GamePlayView';
-import { Game, ScoreEntry, User } from './types';
+import { Game, GameCategory, ScoreEntry, User } from './types';
+
+type CategoryFilter = 'all' | GameCategory | 'upcoming';
 
 export const App: React.FC = () => {
   const [user, setUser] = useState<User | null>(() => getStoredAuth().user);
   const [games, setGames] = useState<Game[]>([]);
+  const [selectedCategory, setSelectedCategory] =
+    useState<CategoryFilter>('all');
   const [topScoresByGame, setTopScoresByGame] = useState<
     Record<string, ScoreEntry[]>
   >({});
@@ -147,11 +151,59 @@ export const App: React.FC = () => {
               </div>
             </div>
 
-            {loadingFeed && games.length === 0 ? (
+            <div className="category-bar" role="tablist" aria-label="Categories">
+              <button
+                type="button"
+                className={`cat-pill ${selectedCategory === 'all' ? 'active' : ''}`}
+                onClick={() => setSelectedCategory('all')}
+              >
+                🎮 All Games
+              </button>
+              <button
+                type="button"
+                className={`cat-pill ${selectedCategory === 'action' ? 'active' : ''}`}
+                onClick={() => setSelectedCategory('action')}
+              >
+                ⚔️ Action
+              </button>
+              <button
+                type="button"
+                className={`cat-pill ${selectedCategory === 'sports' ? 'active' : ''}`}
+                onClick={() => setSelectedCategory('sports')}
+              >
+                🏆 Sports
+              </button>
+              <button
+                type="button"
+                className={`cat-pill upcoming ${selectedCategory === 'upcoming' ? 'active' : ''}`}
+                onClick={() => setSelectedCategory('upcoming')}
+              >
+                ⏳ Yet to Come
+              </button>
+            </div>
+
+            {selectedCategory === 'upcoming' ? (
+              <div className="coming-soon-panel">
+                <span className="brand-badge">ROADMAP CATEGORIES</span>
+                <h3>More Categories Yet to Come</h3>
+                <p>
+                  We are launching with <strong>Action</strong> and{' '}
+                  <strong>Sports</strong>. Upcoming categories—including{' '}
+                  <strong>Puzzle</strong>, <strong>Racing</strong>, and{' '}
+                  <strong>Retro Strategy</strong>—are on the way!
+                </p>
+              </div>
+            ) : loadingFeed && games.length === 0 ? (
               <p className="empty-note">Loading arcade feed...</p>
             ) : (
               <div className="games-grid">
-                {games.map((game) => {
+                {games
+                  .filter(
+                    (g) =>
+                      selectedCategory === 'all' ||
+                      g.category === selectedCategory,
+                  )
+                  .map((game) => {
                   const topScores = topScoresByGame[game.id] ?? [];
                   return (
                     <article
@@ -165,8 +217,13 @@ export const App: React.FC = () => {
                         <span className="game-emoji">
                           {game.thumbnailEmoji}
                         </span>
-                        <div>
-                          <h3>{game.title}</h3>
+                        <div className="flex-1">
+                          <div className="game-card-title-row">
+                            <h3>{game.title}</h3>
+                            <span className={`cat-badge ${game.category}`}>
+                              {game.category}
+                            </span>
+                          </div>
                           <span className="creator-tag">
                             by {game.creatorName} • {game.playsCount} plays
                           </span>

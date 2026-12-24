@@ -62,6 +62,7 @@ export function createGamesRouter(store: DataStore): Router {
         title,
         description,
         rules,
+        category,
         playUrl,
         accentColor,
         thumbnailEmoji,
@@ -70,6 +71,7 @@ export function createGamesRouter(store: DataStore): Router {
         title?: string;
         description?: string;
         rules?: string;
+        category?: 'action' | 'sports';
         playUrl?: string;
         accentColor?: string;
         thumbnailEmoji?: string;
@@ -106,6 +108,7 @@ export function createGamesRouter(store: DataStore): Router {
         title: title.trim().slice(0, 60),
         description: description.trim().slice(0, 240),
         rules: cleanRules.slice(0, 320),
+        category: category === 'sports' ? 'sports' : 'action',
         sourceType: 'external',
         playUrl: playUrl.trim(),
         accentColor: accentColor?.trim() || '#6366f1',

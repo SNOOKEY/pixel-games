@@ -2,6 +2,7 @@ import {
   CreatorAssistResult,
   Difficulty,
   Game,
+  GameCategory,
   ModerationResult,
   ScoreEntry,
   User,
@@ -133,6 +134,7 @@ export const api = {
     title: string;
     description: string;
     rules: string;
+    category: GameCategory;
     playUrl: string;
     accentColor: string;
     thumbnailEmoji: string;

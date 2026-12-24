@@ -9,6 +9,7 @@ export const SEED_GAMES: Game[] = [
       'Classic classroom tabletop duel! Drag, aim, and flick your pen across the wooden desk to knock your opponent off the edge.',
     rules:
       'Drag back from your pen to set angle and power, then release to flick. Knock the AI pen off the desk to win the round. First to 3 round wins takes the match!',
+    category: 'action',
     sourceType: 'builtin',
     playUrl: null,
     accentColor: '#d97706',
@@ -27,6 +28,7 @@ export const SEED_GAMES: Game[] = [
       'Fast-paced 60fps arcade ping pong. Slice angled returns, control spin, and outlast the smart AI paddle.',
     rules:
       'Move your paddle with your Mouse or Arrow Up/Down (W/S) keys. Hit the ball near the paddle edges for sharp angled returns. First to 7 points wins!',
+    category: 'sports',
     sourceType: 'builtin',
     playUrl: null,
     accentColor: '#059669',

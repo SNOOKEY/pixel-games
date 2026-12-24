@@ -14,6 +14,7 @@ CREATE TABLE IF NOT EXISTS games (
   title TEXT NOT NULL,
   description TEXT NOT NULL,
   rules TEXT NOT NULL,
+  category TEXT NOT NULL DEFAULT 'action',
   source_type TEXT NOT NULL DEFAULT 'external',
   play_url TEXT,
   accent_color TEXT NOT NULL DEFAULT '#6366f1',
@@ -37,4 +38,7 @@ CREATE TABLE IF NOT EXISTS scores (
 );
 
 CREATE INDEX IF NOT EXISTS idx_scores_game_score ON scores (game_id, score DESC);
+
+ALTER TABLE games ADD COLUMN IF NOT EXISTS category TEXT NOT NULL DEFAULT 'action';
+UPDATE games SET category = 'sports' WHERE id = 'game-table-tennis';
 `;

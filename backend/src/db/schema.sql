@@ -15,6 +15,7 @@ CREATE TABLE IF NOT EXISTS games (
   title TEXT NOT NULL,
   description TEXT NOT NULL,
   rules TEXT NOT NULL,
+  category TEXT NOT NULL DEFAULT 'action',
   source_type TEXT NOT NULL DEFAULT 'external',
   play_url TEXT,
   accent_color TEXT NOT NULL DEFAULT '#6366f1',

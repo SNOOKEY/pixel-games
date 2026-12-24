@@ -9,6 +9,7 @@ export interface User {
 }
 
 export type Difficulty = 'easy' | 'medium' | 'hard';
+export type GameCategory = 'action' | 'sports';
 
 export interface Game {
   id: string;
@@ -16,6 +17,7 @@ export interface Game {
   title: string;
   description: string;
   rules: string;
+  category: GameCategory;
   sourceType: 'builtin' | 'external';
   playUrl: string | null;
   accentColor: string;

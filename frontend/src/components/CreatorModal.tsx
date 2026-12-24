@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { api } from '../api/client';
-import { Game } from '../types';
+import { Game, GameCategory } from '../types';
 
 interface CreatorModalProps {
   isOpen: boolean;
@@ -17,6 +17,7 @@ export const CreatorModal: React.FC<CreatorModalProps> = ({
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [rules, setRules] = useState('');
+  const [category, setCategory] = useState<GameCategory>('action');
   const [playUrl, setPlayUrl] = useState('');
   const [accentColor, setAccentColor] = useState('#6366f1');
   const [thumbnailEmoji, setThumbnailEmoji] = useState('🕹️');
@@ -65,6 +66,7 @@ export const CreatorModal: React.FC<CreatorModalProps> = ({
         title,
         description,
         rules,
+        category,
         playUrl,
         accentColor,
         thumbnailEmoji,
@@ -135,7 +137,17 @@ export const CreatorModal: React.FC<CreatorModalProps> = ({
                 required
               />
             </label>
-            <label style={{ width: '90px' }}>
+            <label style={{ width: '120px' }}>
+              Category
+              <select
+                value={category}
+                onChange={(e) => setCategory(e.target.value as GameCategory)}
+              >
+                <option value="action">Action</option>
+                <option value="sports">Sports</option>
+              </select>
+            </label>
+            <label style={{ width: '76px' }}>
               Icon
               <input
                 type="text"
