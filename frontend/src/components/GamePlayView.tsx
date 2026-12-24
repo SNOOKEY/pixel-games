@@ -143,7 +143,7 @@ export const GamePlayView: React.FC<GamePlayViewProps> = ({
         className={`play-stage-container ${isFullscreen ? 'is-fullscreen' : ''}`}
       >
         <div className="commentary-bar">
-          <span className="ai-badge">AI CASTER</span>
+          <span className="ai-badge">AI CASTER // 実況</span>
           <span className="flex-1">{commentary}</span>
           {isFullscreen && (
             <button

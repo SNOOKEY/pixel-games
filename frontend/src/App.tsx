@@ -98,8 +98,11 @@ export const App: React.FC = () => {
           onClick={() => setActiveGame(null)}
           onKeyDown={(e) => e.key === 'Enter' && setActiveGame(null)}
         >
-          <span className="brand-dot" />
-          <strong>PIXEL GAMES</strong>
+          <span className="hanko-stamp small">遊</span>
+          <div className="brand-stack">
+            <strong>PIXEL GAMES</strong>
+            <small>ピクセル・アーケード</small>
+          </div>
         </div>
 
         <div className="topbar-user">
@@ -142,12 +145,23 @@ export const App: React.FC = () => {
         ) : (
           <section className="feed-section">
             <div className="feed-hero">
-              <div>
-                <h1>Instant 2D Arcade Feed</h1>
-                <p>
-                  Jump into Pen Fight or Table Tennis against smart AI, or play
-                  community-published browser games.
-                </p>
+              <div className="feed-hero-inner">
+                <div>
+                  <div className="brand-row">
+                    <span className="brand-badge">SHIBUYA ARCADE // 渋谷</span>
+                    <span className="jp-pill-tag">LIVE FEED</span>
+                  </div>
+                  <h1>INSTANT 2D ARCADE FEED</h1>
+                  <p>
+                    Jump into <strong>Pen Fight</strong>,{' '}
+                    <strong>Table Tennis</strong>, or <strong>Chess</strong>{' '}
+                    against smart AI, or play community-published browser games.
+                  </p>
+                </div>
+                <div className="hero-kanji-emblem" aria-hidden="true">
+                  <span>勝負</span>
+                  <small>DUEL ARENA</small>
+                </div>
               </div>
             </div>
 
@@ -274,8 +288,10 @@ export const App: React.FC = () => {
         className="floating-creator-btn"
         onClick={() => setCreatorOpen(true)}
       >
-        <span>+ Post Game</span>
-        <small>Switch to Creator</small>
+        <span className="creator-btn-top">
+          <span className="hanko-stamp small">作</span> + POST GAME
+        </span>
+        <small>Switch to Creator // クリエイター</small>
       </button>
 
       <CreatorModal

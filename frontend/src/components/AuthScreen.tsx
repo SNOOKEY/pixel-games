@@ -48,13 +48,29 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onAuthenticated }) => {
 
   return (
     <div className="auth-page">
+      <div className="jp-vertical-rail left" aria-hidden="true">
+        ピクセル・アーケード・スタジアム ★ 2D 対戦プラットフォーム
+      </div>
+      <div className="jp-vertical-rail right" aria-hidden="true">
+        ペンファイト ・ 卓球 ・ チェス ★ クリエイター参加型
+      </div>
+
       <div className="auth-card">
+        <div className="auth-stripe-bar" aria-hidden="true">
+          <span>ARCADE ENTRY // 入場口</span>
+          <span className="hanko-stamp">極</span>
+        </div>
+
         <div className="auth-brand">
-          <span className="brand-badge">PIXEL GAMES</span>
-          <h1>Fast 2D Arcade & Creator Feed</h1>
+          <div className="brand-row">
+            <span className="brand-badge">PIXEL GAMES // ピクセル</span>
+            <span className="jp-pill-tag">TOKYO POP</span>
+          </div>
+          <h1>ENTER THE ARCADE</h1>
           <p>
-            Jump straight into Pen Fight & Table Tennis, or publish your own
-            browser games to the feed.
+            Fast-paced 2D duels—<strong>Pen Fight</strong>,{' '}
+            <strong>Table Tennis</strong> &amp; <strong>Chess</strong>—plus
+            creator-built browser games.
           </p>
         </div>
 
