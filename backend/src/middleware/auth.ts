@@ -82,3 +82,15 @@ export function requireAuth(
   req.user = decoded;
   next();
 }
+
+export function requireAdmin(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction,
+): void {
+  if (!req.user || req.user.role !== 'admin') {
+    res.status(403).json({ error: 'Admin privileges required.' });
+    return;
+  }
+  next();
+}

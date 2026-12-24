@@ -871,6 +871,13 @@ select:focus {
   margin-top: auto;
 }
 
+.card-actions-row {
+  margin-top: auto;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
 /* Persistent Bottom-Left Creator Button */
 .floating-creator-btn {
   position: fixed;

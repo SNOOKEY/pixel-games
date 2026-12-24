@@ -1,7 +1,12 @@
 import crypto from 'node:crypto';
 import { Router } from 'express';
 import { DataStore } from '../db/store.js';
-import { AuthenticatedRequest, optionalAuth } from '../middleware/auth.js';
+import {
+  AuthenticatedRequest,
+  optionalAuth,
+  requireAdmin,
+  requireAuth,
+} from '../middleware/auth.js';
 import { moderateSubmission } from '../services/ai.js';
 import { Game } from '../types.js';
 
@@ -141,6 +146,61 @@ export function createGamesRouter(store: DataStore): Router {
       res.status(500).json({ error: 'Failed to publish game.' });
     }
   });
+
+  router.patch(
+    '/:idOrSlug',
+    requireAuth,
+    requireAdmin,
+    async (req: AuthenticatedRequest, res) => {
+      try {
+        const game = await store.getGameByIdOrSlug(String(req.params.idOrSlug));
+        if (!game) {
+          res.status(404).json({ error: 'Game not found.' });
+          return;
+        }
+        const { title, description, rules, category, moderationStatus } =
+          req.body as {
+            title?: string;
+            description?: string;
+            rules?: string;
+            category?: string;
+            moderationStatus?: 'approved' | 'flagged';
+          };
+
+        const updated = await store.updateGame(game.id, {
+          title: title?.trim().slice(0, 60),
+          description: description?.trim().slice(0, 240),
+          rules: rules?.trim().slice(0, 320),
+          category: category?.trim().toLowerCase().slice(0, 24),
+          moderationStatus,
+        });
+        res.json({ game: updated });
+      } catch (err) {
+        console.error('Update game error:', err);
+        res.status(500).json({ error: 'Failed to update game.' });
+      }
+    },
+  );
+
+  router.delete(
+    '/:idOrSlug',
+    requireAuth,
+    requireAdmin,
+    async (req: AuthenticatedRequest, res) => {
+      try {
+        const game = await store.getGameByIdOrSlug(String(req.params.idOrSlug));
+        if (!game) {
+          res.status(404).json({ error: 'Game not found.' });
+          return;
+        }
+        await store.deleteGame(game.id);
+        res.json({ ok: true, deletedId: game.id });
+      } catch (err) {
+        console.error('Delete game error:', err);
+        res.status(500).json({ error: 'Failed to delete game.' });
+      }
+    },
+  );
 
   return router;
 }

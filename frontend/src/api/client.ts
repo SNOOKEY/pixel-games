@@ -147,6 +147,34 @@ export const api = {
     });
   },
 
+  async updateGame(
+    idOrSlug: string,
+    payload: {
+      title?: string;
+      description?: string;
+      rules?: string;
+      category?: GameCategory;
+      moderationStatus?: 'approved' | 'flagged';
+    },
+  ): Promise<{ game: Game }> {
+    return apiFetch<{ game: Game }>(
+      `/api/games/${encodeURIComponent(idOrSlug)}`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+      },
+    );
+  },
+
+  async deleteGame(idOrSlug: string): Promise<{ ok: boolean; deletedId: string }> {
+    return apiFetch<{ ok: boolean; deletedId: string }>(
+      `/api/games/${encodeURIComponent(idOrSlug)}`,
+      {
+        method: 'DELETE',
+      },
+    );
+  },
+
   async getLeaderboard(gameIdOrSlug: string): Promise<ScoreEntry[]> {
     const res = await apiFetch<{ scores: ScoreEntry[] }>(
       `/api/scores/${encodeURIComponent(gameIdOrSlug)}`,

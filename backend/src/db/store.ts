@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import bcrypt from 'bcryptjs';
 import { Pool } from 'pg';
 import { Game, ScoreEntry, User } from '../types.js';
 import { SCHEMA_SQL } from './schema.js';
@@ -13,6 +14,16 @@ export interface DataStore {
   listGames(): Promise<Game[]>;
   getGameByIdOrSlug(idOrSlug: string): Promise<Game | null>;
   createGame(game: Game): Promise<Game>;
+  updateGame(
+    id: string,
+    patch: Partial<
+      Pick<
+        Game,
+        'title' | 'description' | 'rules' | 'category' | 'moderationStatus'
+      >
+    >,
+  ): Promise<Game | null>;
+  deleteGame(id: string): Promise<boolean>;
   incrementGamePlays(gameId: string): Promise<void>;
   listScoresByGame(gameId: string, limit?: number): Promise<ScoreEntry[]>;
   createScore(entry: ScoreEntry): Promise<ScoreEntry>;
@@ -43,8 +54,22 @@ export class LocalJsonStore implements DataStore {
       const raw = fs.readFileSync(this.filePath, 'utf-8');
       this.data = JSON.parse(raw) as LocalDbPayload;
     } else {
+      const adminEmail =
+        process.env.ADMIN_EMAIL?.trim().toLowerCase() ||
+        'admin@pixelgames.local';
+      const adminPass = process.env.ADMIN_PASSWORD?.trim() || 'Admin@1234';
+      const adminHash = await bcrypt.hash(adminPass, 10);
       this.data = {
-        users: [],
+        users: [
+          {
+            id: 'usr-admin-seed',
+            email: adminEmail,
+            username: 'Admin',
+            role: 'admin',
+            passwordHash: adminHash,
+            createdAt: '2026-01-01T00:00:00.000Z',
+          },
+        ],
         games: [...SEED_GAMES],
         scores: [...SEED_SCORES],
       };
@@ -93,6 +118,31 @@ export class LocalJsonStore implements DataStore {
     return game;
   }
 
+  async updateGame(
+    id: string,
+    patch: Partial<
+      Pick<
+        Game,
+        'title' | 'description' | 'rules' | 'category' | 'moderationStatus'
+      >
+    >,
+  ): Promise<Game | null> {
+    const game = this.data.games.find((g) => g.id === id);
+    if (!game) return null;
+    Object.assign(game, patch);
+    this.persist();
+    return game;
+  }
+
+  async deleteGame(id: string): Promise<boolean> {
+    const before = this.data.games.length;
+    this.data.games = this.data.games.filter((g) => g.id !== id);
+    this.data.scores = this.data.scores.filter((s) => s.gameId !== id);
+    if (this.data.games.length === before) return false;
+    this.persist();
+    return true;
+  }
+
   async incrementGamePlays(gameId: string): Promise<void> {
     const game = this.data.games.find((g) => g.id === gameId);
     if (game) {
@@ -129,6 +179,24 @@ export class PostgresStore implements DataStore {
 
   async init(): Promise<void> {
     await this.pool.query(SCHEMA_SQL);
+
+    const adminEmail =
+      process.env.ADMIN_EMAIL?.trim().toLowerCase() || 'admin@pixelgames.local';
+    const adminPass = process.env.ADMIN_PASSWORD?.trim() || 'Admin@1234';
+    const adminHash = await bcrypt.hash(adminPass, 10);
+    await this.pool.query(
+      `INSERT INTO users (id, email, username, role, password_hash, created_at)
+       VALUES ($1,$2,$3,$4,$5,$6)
+       ON CONFLICT (id) DO NOTHING`,
+      [
+        'usr-admin-seed',
+        adminEmail,
+        'Admin',
+        'admin',
+        adminHash,
+        '2026-01-01T00:00:00.000Z',
+      ],
+    );
 
     for (const game of SEED_GAMES) {
       await this.pool.query(
@@ -283,6 +351,43 @@ export class PostgresStore implements DataStore {
       ],
     );
     return game;
+  }
+
+  async updateGame(
+    id: string,
+    patch: Partial<
+      Pick<
+        Game,
+        'title' | 'description' | 'rules' | 'category' | 'moderationStatus'
+      >
+    >,
+  ): Promise<Game | null> {
+    const existing = await this.getGameByIdOrSlug(id);
+    if (!existing) return null;
+    const next = {
+      title: patch.title ?? existing.title,
+      description: patch.description ?? existing.description,
+      rules: patch.rules ?? existing.rules,
+      category: patch.category ?? existing.category,
+      moderationStatus: patch.moderationStatus ?? existing.moderationStatus,
+    };
+    await this.pool.query(
+      `UPDATE games SET title = $1, description = $2, rules = $3, category = $4, moderation_status = $5 WHERE id = $6`,
+      [
+        next.title,
+        next.description,
+        next.rules,
+        next.category,
+        next.moderationStatus,
+        existing.id,
+      ],
+    );
+    return { ...existing, ...next };
+  }
+
+  async deleteGame(id: string): Promise<boolean> {
+    const res = await this.pool.query(`DELETE FROM games WHERE id = $1`, [id]);
+    return (res.rowCount ?? 0) > 0;
   }
 
   async incrementGamePlays(gameId: string): Promise<void> {

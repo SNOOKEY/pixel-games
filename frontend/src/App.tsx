@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { api, clearStoredAuth, getStoredAuth } from './api/client';
+import { AdminEditModal } from './components/AdminEditModal';
 import { AuthScreen } from './components/AuthScreen';
 import { CreatorModal } from './components/CreatorModal';
 import { GamePlayView } from './components/GamePlayView';
@@ -39,6 +40,7 @@ export const App: React.FC = () => {
   >({});
   const [activeGame, setActiveGame] = useState<Game | null>(null);
   const [creatorOpen, setCreatorOpen] = useState(false);
+  const [editingGame, setEditingGame] = useState<Game | null>(null);
   const [loadingFeed, setLoadingFeed] = useState(false);
   const [authNotice, setAuthNotice] = useState<string | null>(null);
 
@@ -80,6 +82,24 @@ export const App: React.FC = () => {
   const handleGamePublished = (game: Game) => {
     setGames((prev) => [...prev, game]);
     setTopScoresByGame((prev) => ({ ...prev, [game.id]: [] }));
+  };
+
+  const handleGameUpdated = (updated: Game) => {
+    setGames((prev) =>
+      updated.moderationStatus === 'flagged'
+        ? prev.filter((g) => g.id !== updated.id)
+        : prev.map((g) => (g.id === updated.id ? updated : g)),
+    );
+  };
+
+  const handleDeleteGame = async (game: Game) => {
+    if (!window.confirm(`Delete "${game.title}" from the feed?`)) return;
+    try {
+      await api.deleteGame(game.id);
+      setGames((prev) => prev.filter((g) => g.id !== game.id));
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Failed to delete game');
+    }
   };
 
   const handleAuthenticated = (
@@ -129,6 +149,9 @@ export const App: React.FC = () => {
         </div>
 
         <div className="topbar-user">
+          {user.role === 'admin' && (
+            <span className="ai-badge">ADMIN 🛡️</span>
+          )}
           <span className="user-pill">
             {user.username} <small>({user.role})</small>
           </span>
@@ -285,13 +308,35 @@ export const App: React.FC = () => {
                         )}
                       </div>
 
-                      <button
-                        type="button"
-                        className="btn-primary play-btn"
-                        onClick={() => setActiveGame(game)}
-                      >
-                        Play Now ▶
-                      </button>
+                      <div className="card-actions-row">
+                        <button
+                          type="button"
+                          className="btn-primary play-btn flex-1"
+                          onClick={() => setActiveGame(game)}
+                        >
+                          Play Now ▶
+                        </button>
+                        {user.role === 'admin' && (
+                          <>
+                            <button
+                              type="button"
+                              className="btn-secondary"
+                              onClick={() => setEditingGame(game)}
+                              title="Edit game"
+                            >
+                              ✏️
+                            </button>
+                            <button
+                              type="button"
+                              className="btn-secondary"
+                              onClick={() => void handleDeleteGame(game)}
+                              title="Delete game"
+                            >
+                              🗑️
+                            </button>
+                          </>
+                        )}
+                      </div>
                     </article>
                   );
                 })}
@@ -317,6 +362,11 @@ export const App: React.FC = () => {
         isOpen={creatorOpen}
         onClose={() => setCreatorOpen(false)}
         onPublished={handleGamePublished}
+      />
+      <AdminEditModal
+        game={editingGame}
+        onClose={() => setEditingGame(null)}
+        onSaved={handleGameUpdated}
       />
     </div>
   );

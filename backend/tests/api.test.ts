@@ -129,6 +129,46 @@ test('API end-to-end: health, guest auth, games feed, publish, and scores', asyn
     };
     assert.equal(scoreJson.leaderboard[0].username, 'Tester');
     assert.equal(scoreJson.leaderboard[0].score, 450);
+
+    // Non-admin cannot delete a game
+    const pubJson = (await pubRes.json()) as { game: { id: string } };
+    const forbiddenDel = await fetch(`${baseUrl}/api/games/${pubJson.game.id}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${guestJson.token}` },
+    });
+    assert.equal(forbiddenDel.status, 403);
+
+    // Admin login, edit, and delete
+    const adminLoginRes = await fetch(`${baseUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: 'admin@pixelgames.local',
+        password: 'Admin@1234',
+      }),
+    });
+    assert.equal(adminLoginRes.status, 200);
+    const adminJson = (await adminLoginRes.json()) as {
+      token: string;
+      user: { role: string };
+    };
+    assert.equal(adminJson.user.role, 'admin');
+
+    const patchRes = await fetch(`${baseUrl}/api/games/${pubJson.game.id}`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${adminJson.token}`,
+      },
+      body: JSON.stringify({ title: 'Neon Hopper Pro' }),
+    });
+    assert.equal(patchRes.status, 200);
+
+    const delRes = await fetch(`${baseUrl}/api/games/${pubJson.game.id}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${adminJson.token}` },
+    });
+    assert.equal(delRes.status, 200);
   } finally {
     server.close();
     if (fs.existsSync(tmpFile)) {
