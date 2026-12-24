@@ -8,6 +8,25 @@ interface CreatorModalProps {
   onPublished: (game: Game) => void;
 }
 
+function pickAptIconAndColor(
+  text: string,
+  category: string,
+): { emoji: string; color: string } {
+  const lower = `${text} ${category}`.toLowerCase();
+  if (/chess|strategy|king/.test(lower)) return { emoji: '♟️', color: '#8b5cf6' };
+  if (/ludo|dice|board/.test(lower)) return { emoji: '🎲', color: '#ffb703' };
+  if (/spell|word|bee|vocab/.test(lower)) return { emoji: '🐝', color: '#ffb703' };
+  if (/bag|pack|school/.test(lower)) return { emoji: '🎒', color: '#a78bfa' };
+  if (/cross|road|car|race|drift/.test(lower)) return { emoji: '🏎️', color: '#ff6b9d' };
+  if (/soccer|football|ball|sport|tennis|cricket/.test(lower))
+    return { emoji: '⚽', color: '#06d6a0' };
+  if (/space|shoot|laser|rocket|alien/.test(lower))
+    return { emoji: '🚀', color: '#ef233c' };
+  if (/puzzle|maze|logic/.test(lower)) return { emoji: '🧩', color: '#a78bfa' };
+  if (/music|rhythm|beat/.test(lower)) return { emoji: '🎵', color: '#f472b6' };
+  return { emoji: '🕹️', color: '#ffb703' };
+}
+
 export const CreatorModal: React.FC<CreatorModalProps> = ({
   isOpen,
   onClose,
@@ -92,10 +111,20 @@ export const CreatorModal: React.FC<CreatorModalProps> = ({
     setModerationNote(null);
     setSubmitting(true);
     try {
+      const apt = pickAptIconAndColor(`${idea} ${title}`, category);
+      const finalEmoji =
+        createMode === 'ai' && thumbnailEmoji !== '🕹️'
+          ? thumbnailEmoji
+          : apt.emoji;
+      const finalColor =
+        createMode === 'ai' && accentColor !== '#ffb703'
+          ? accentColor
+          : apt.color;
+
       const mod = await api.moderateGame({
         title,
         description,
-        rules,
+        rules: rules || 'Use mouse or keyboard controls to play!',
         playUrl: createMode === 'link' ? playUrl : '',
       });
       if (!mod.approved) {
@@ -108,12 +137,12 @@ export const CreatorModal: React.FC<CreatorModalProps> = ({
       const res = await api.publishGame({
         title,
         description,
-        rules,
+        rules: rules || 'Use mouse or keyboard controls to play!',
         category,
         playUrl: createMode === 'link' ? playUrl : undefined,
         htmlCode: createMode === 'ai' ? htmlCode ?? undefined : undefined,
-        accentColor,
-        thumbnailEmoji,
+        accentColor: finalColor,
+        thumbnailEmoji: finalEmoji,
       });
       onPublished(res.game);
       setIdea('');
@@ -217,7 +246,7 @@ export const CreatorModal: React.FC<CreatorModalProps> = ({
                 required
               />
             </label>
-            <label style={{ width: '130px' }}>
+            <label style={{ width: '140px' }}>
               Category
               <input
                 type="text"
@@ -230,29 +259,12 @@ export const CreatorModal: React.FC<CreatorModalProps> = ({
                 <option value="action" />
                 <option value="sports" />
                 <option value="puzzle" />
+                <option value="board" />
                 <option value="racing" />
                 <option value="strategy" />
                 <option value="shooter" />
                 <option value="rhythm" />
-                <option value="platformer" />
               </datalist>
-            </label>
-            <label style={{ width: '76px' }}>
-              Icon
-              <input
-                type="text"
-                value={thumbnailEmoji}
-                onChange={(e) => setThumbnailEmoji(e.target.value)}
-                maxLength={4}
-              />
-            </label>
-            <label style={{ width: '76px' }}>
-              Accent
-              <input
-                type="color"
-                value={accentColor}
-                onChange={(e) => setAccentColor(e.target.value)}
-              />
             </label>
           </div>
 
@@ -277,16 +289,6 @@ export const CreatorModal: React.FC<CreatorModalProps> = ({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               required
-            />
-          </label>
-
-          <label>
-            How-to-Play Rules
-            <textarea
-              rows={2}
-              placeholder="Arrow keys to move, space to boost..."
-              value={rules}
-              onChange={(e) => setRules(e.target.value)}
             />
           </label>
 
