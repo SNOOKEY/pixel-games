@@ -77,6 +77,25 @@ export const SEED_GAMES: Game[] = [
     playsCount: 64,
     createdAt: '2026-01-01T00:00:00.000Z',
   },
+  {
+    id: 'game-sudoko',
+    slug: 'sudoko',
+    title: 'Japanese Sudoko',
+    description:
+      '9×9 Japanese lacquer Sudoku board with a built-in Assist Calculator and row digit helper!',
+    rules:
+      'Select an empty cell and enter 1–9. Use the built-in Assist Calculator to check sums and missing digits.',
+    category: 'puzzle',
+    sourceType: 'builtin',
+    playUrl: null,
+    accentColor: '#ffb703',
+    thumbnailEmoji: '🀄',
+    creatorId: 'system',
+    creatorName: 'Pixel Games Studio',
+    moderationStatus: 'approved',
+    playsCount: 52,
+    createdAt: '2026-01-01T00:00:00.000Z',
+  },
 ];
 
 export const SEED_SCORES: ScoreEntry[] = [

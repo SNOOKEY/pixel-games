@@ -3,6 +3,7 @@ import { api } from '../api/client';
 import { ChessGame } from '../games/ChessGame';
 import { PenFightGame } from '../games/PenFightGame';
 import { SchoolBagGame } from '../games/SchoolBagGame';
+import { SudokuGame } from '../games/SudokuGame';
 import { TableTennisGame } from '../games/TableTennisGame';
 import { Difficulty, Game, ScoreEntry, User } from '../types';
 import { sound } from '../utils/sound';
@@ -262,6 +263,13 @@ export const GamePlayView: React.FC<GamePlayViewProps> = ({
               />
             ) : game.slug === 'school-bag-packing' ? (
               <SchoolBagGame
+                difficulty={difficulty}
+                onDifficultyChange={setDifficulty}
+                onCommentary={handleCommentary}
+                onMatchEnd={handleMatchEnd}
+              />
+            ) : game.slug === 'sudoko' ? (
+              <SudokuGame
                 difficulty={difficulty}
                 onDifficultyChange={setDifficulty}
                 onCommentary={handleCommentary}
