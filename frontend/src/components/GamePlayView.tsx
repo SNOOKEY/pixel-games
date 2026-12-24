@@ -39,16 +39,6 @@ export const GamePlayView: React.FC<GamePlayViewProps> = ({
     }
   }, [game.id]);
 
-  useEffect(() => {
-    void api.recordPlay(game.id);
-    void loadLeaderboard();
-    sound.startGameMusic(game.slug);
-    return () => {
-      sound.stopGameMusic();
-      sound.stopVoice();
-    };
-  }, [game.id, game.slug, loadLeaderboard]);
-
   const handleCommentary = useCallback(
     async (eventType: string, context?: string) => {
       try {
@@ -62,6 +52,31 @@ export const GamePlayView: React.FC<GamePlayViewProps> = ({
     },
     [game.slug],
   );
+
+  useEffect(() => {
+    void api.recordPlay(game.id);
+    void loadLeaderboard();
+    sound.startGameMusic(game.slug);
+    if (game.sourceType !== 'builtin') {
+      void handleCommentary('start', game.title);
+    }
+
+    const onMessage = (e: MessageEvent) => {
+      const data = e.data as
+        | { type?: string; eventType?: string; context?: string }
+        | undefined;
+      if (data?.type === 'pixel-games:commentary' && data.eventType) {
+        void handleCommentary(data.eventType, data.context ?? game.title);
+      }
+    };
+    window.addEventListener('message', onMessage);
+
+    return () => {
+      window.removeEventListener('message', onMessage);
+      sound.stopGameMusic();
+      sound.stopVoice();
+    };
+  }, [game.id, game.slug, game.sourceType, game.title, handleCommentary, loadLeaderboard]);
 
   const handleMatchEnd = useCallback(
     async (

@@ -163,10 +163,30 @@ export async function generateCommentary(
   }
 
   const key = `${gameSlug}:${eventType}`;
-  const pool = COMMENTARY_LINES[key] ?? [
-    'Big play! Keep the momentum rolling!',
-    'What a moment in the arcade!',
-  ];
+  const genericByEvent: Record<string, string[]> = {
+    start: [
+      `Lights up for ${context || gameSlug}! Let's see what you've got!`,
+      `Game on! Time to set a record in ${context || gameSlug}!`,
+    ],
+    'big-hit': [
+      'BOOM! Massive score boost—keep that streak alive!',
+      'Pure arcade reflexes! That move was unstoppable!',
+    ],
+    win: [
+      'CHAMPION VIBES! That run belongs on the leaderboard!',
+      'Clean sweep! You just owned this game!',
+    ],
+    loss: [
+      'So close! Hit Restart and show them who is boss!',
+      'Tough break—one more run and that high score is yours!',
+    ],
+  };
+  const pool =
+    COMMENTARY_LINES[key] ??
+    genericByEvent[eventType] ?? [
+      'Big play! Keep the momentum rolling!',
+      'What a moment in the arcade!',
+    ];
   return { line: pickRandom(pool), source: 'builtin' };
 }
 
@@ -396,6 +416,7 @@ function placeItem(cellIdx){
     scoreEl.textContent = 'Score: ' + score;
     levelEl.textContent = 'Bag #' + bagNum;
     msgEl.textContent = 'Bag packed! +50 bonus & +10s!';
+    window.parent.postMessage({ type: 'pixel-games:commentary', eventType: 'big-hit', context: 'bag packed' }, '*');
     nextQueue();
   } else {
     selectedIdx = nextUnpacked;
@@ -514,6 +535,7 @@ function stepTurn(who){
     if (p === TOTAL){
       over = true;
       msgEl.textContent = '🏆 YOU WIN LUDO! Reached the Crown!';
+      window.parent.postMessage({ type: 'pixel-games:commentary', eventType: 'win', context: 'ludo' }, '*');
       render();
       return;
     }
@@ -685,6 +707,7 @@ function loop(){
     if (py <= 44){
       score += 1;
       scoreEl.textContent = 'Crossings: ' + score;
+      window.parent.postMessage({ type: 'pixel-games:commentary', eventType: 'big-hit', context: 'crossed safely' }, '*');
       py = 370;
     }
   } else {
@@ -814,6 +837,7 @@ function guess(ch){
     if (solved){
       score += 40;
       msgEl.textContent = '🎉 Solved ' + cur + '! +40 bonus!';
+      window.parent.postMessage({ type: 'pixel-games:commentary', eventType: 'big-hit', context: cur }, '*');
       idx += 1;
       setTimeout(() => { if (!over) initWord(); }, 900);
     } else {
@@ -921,6 +945,9 @@ inp.addEventListener('input', () => {
     scoreEl.textContent = 'Score: ' + score;
     wpmEl.textContent = 'Words: ' + words;
     msgEl.textContent = '⚡ Typed ' + current + '!';
+    if (words % 3 === 0) {
+      window.parent.postMessage({ type: 'pixel-games:commentary', eventType: 'big-hit', context: current }, '*');
+    }
     pickWord();
   }
 });
