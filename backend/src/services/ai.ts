@@ -1095,6 +1095,118 @@ render();
 </html>`;
 }
 
+function buildMathChallengeGame(params: {
+  title: string;
+  accentColor: string;
+  emoji: string;
+}): string {
+  const safeTitle = params.title.replace(/[<>&"']/g, '');
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>${safeTitle}</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#0c0811;color:#fdf8ee;font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:14px}
+  .hud{display:flex;gap:14px;align-items:center;margin-bottom:12px;font-weight:700;font-size:14px;flex-wrap:wrap;justify-content:center}
+  .badge{background:${params.accentColor};color:#0c0811;padding:4px 10px;border-radius:999px;font-size:12px}
+  .card{background:#1b1227;border:3px solid #ffb703;border-radius:16px;padding:22px;text-align:center;max-width:460px;width:96%}
+  .eq{font-size:38px;font-weight:900;color:#ffb703;margin:10px 0}
+  .opts{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:14px 0}
+  .opt{background:#261938;border:2px solid #fdf8ee;color:#fdf8ee;border-radius:12px;padding:12px;font-size:20px;font-weight:800;cursor:pointer}
+  .opt:hover:not(:disabled){border-color:#06d6a0;background:#06d6a0;color:#0c0811}
+  .msg{font-size:13px;font-weight:700;color:#06d6a0;min-height:18px}
+  .reset{margin-top:10px;background:#ef233c;color:#fff;border:2px solid #fdf8ee;border-radius:8px;padding:8px 16px;font-weight:700;cursor:pointer}
+</style>
+</head>
+<body>
+  <div class="hud">
+    <span class="badge">${params.emoji} ${safeTitle}</span>
+    <span id="score">Score: 0</span>
+    <span id="timer">Time: 7s</span>
+  </div>
+  <div class="card">
+    <div class="eq" id="eq">2 + 2 = ?</div>
+    <div class="opts" id="opts"></div>
+    <div class="msg" id="msg">Solve +, −, ×, ÷ before the 7s timer hits 0!</div>
+    <button class="reset" id="reset">Restart</button>
+  </div>
+<script>
+let score = 0, timeLeft = 7, answer = 0, over = false;
+const eqEl = document.getElementById('eq');
+const optsEl = document.getElementById('opts');
+const msgEl = document.getElementById('msg');
+
+function nextQ(){
+  const ops = ['+', '-', '*', '/'];
+  const op = ops[Math.floor(Math.random()*ops.length)];
+  let a = 2 + Math.floor(Math.random()*12);
+  let b = 2 + Math.floor(Math.random()*10);
+  if (op === '/'){ a = a * b; }
+  answer = op === '+' ? a + b : op === '-' ? a - b : op === '*' ? a * b : a / b;
+  const sym = op === '*' ? '×' : op === '/' ? '÷' : op;
+  eqEl.textContent = a + ' ' + sym + ' ' + b + ' = ?';
+
+  const choices = new Set([answer]);
+  while (choices.size < 4){
+    choices.add(answer + Math.floor(Math.random()*9) - 4);
+  }
+  const arr = Array.from(choices).sort(() => Math.random() - 0.5);
+  optsEl.innerHTML = '';
+  arr.forEach(val => {
+    const btn = document.createElement('button');
+    btn.className = 'opt';
+    btn.textContent = String(val);
+    btn.disabled = over;
+    btn.onclick = () => pick(val);
+    optsEl.appendChild(btn);
+  });
+}
+
+function pick(val){
+  if (over) return;
+  if (val === answer){
+    score += 15;
+    timeLeft = 7;
+    document.getElementById('score').textContent = 'Score: ' + score;
+    document.getElementById('timer').textContent = 'Time: 7s';
+    msgEl.textContent = '⚡ Correct! +15 pts & timer reset!';
+    if (score % 45 === 0) window.parent.postMessage({ type: 'pixel-games:commentary', eventType: 'big-hit', context: 'math streak' }, '*');
+    nextQ();
+  } else {
+    over = true;
+    msgEl.textContent = '💥 Wrong! Answer was ' + answer + '. Final Score: ' + score;
+    nextQ();
+  }
+}
+
+document.getElementById('reset').onclick = () => {
+  score = 0; timeLeft = 7; over = false;
+  document.getElementById('score').textContent = 'Score: 0';
+  document.getElementById('timer').textContent = 'Time: 7s';
+  msgEl.textContent = 'Solve +, −, ×, ÷ before the 7s timer hits 0!';
+  nextQ();
+};
+
+setInterval(() => {
+  if (over) return;
+  timeLeft -= 1;
+  document.getElementById('timer').textContent = 'Time: ' + timeLeft + 's';
+  if (timeLeft <= 0){
+    over = true;
+    msgEl.textContent = '⏰ Time up! Final Score: ' + score;
+    nextQ();
+  }
+}, 1000);
+
+nextQ();
+</script>
+</body>
+</html>`;
+}
+
 function buildBuiltinHtmlGame(params: {
   prompt: string;
   title: string;
@@ -1103,6 +1215,9 @@ function buildBuiltinHtmlGame(params: {
   emoji: string;
 }): string {
   const lower = params.prompt.toLowerCase();
+  if (/math|add|sub|multiply|divide|arithmetic|equation/.test(lower)) {
+    return buildMathChallengeGame(params);
+  }
   if (/cricket|wicket|bat|bowl|sixer|runs/.test(lower)) {
     return buildHandCricketGame(params);
   }
