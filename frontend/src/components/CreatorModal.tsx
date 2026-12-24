@@ -39,6 +39,15 @@ export const CreatorModal: React.FC<CreatorModalProps> = ({
     setAssisting(true);
     try {
       const res = await api.generateGame(idea);
+      if (res.underConstruction) {
+        setHtmlCode(null);
+        setModerationNote(null);
+        setError(
+          res.message ||
+            '🚧 Under Construction: This game will be featured in a future update!',
+        );
+        return;
+      }
       setTitle(res.title);
       setDescription(res.description);
       setRules(res.rules);

@@ -1,5 +1,8 @@
 import { CreatorAssistResult, GameCategory, ModerationResult } from '../types.js';
 
+const TOO_BIG_PATTERN =
+  /\b(3d|open[- ]?world|mmorpg|battle[- ]?royale|gta|grand theft|call of duty|valorant|fortnite|minecraft|elden ring|cyberpunk 2077|multiplayer mmo|vr|unreal|first[- ]?person shooter|fps)\b/i;
+
 export interface GeneratedGameResult {
   title: string;
   description: string;
@@ -9,6 +12,8 @@ export interface GeneratedGameResult {
   accentColor: string;
   htmlCode: string;
   source: 'llm' | 'builtin';
+  underConstruction?: boolean;
+  message?: string;
 }
 
 const BLOCKED_TERMS = [
@@ -588,12 +593,31 @@ export async function generatePlayableGame(
   prompt: string,
 ): Promise<GeneratedGameResult> {
   const cleanPrompt = prompt.trim() || 'Neon arcade dodge challenge';
+
+  if (TOO_BIG_PATTERN.test(cleanPrompt)) {
+    return {
+      title: 'Under Construction',
+      description:
+        'This large-scale game concept is under construction and will be featured in a future update.',
+      rules:
+        'Try a focused 2D arcade, puzzle, board, or sports prompt for instant browser play!',
+      category: 'action',
+      thumbnailEmoji: '🚧',
+      accentColor: '#ffb703',
+      htmlCode: '',
+      source: 'builtin',
+      underConstruction: true,
+      message:
+        '🚧 Under Construction: This game is too large for the current prototype and will be featured in a future update. Try a focused 2D game idea!',
+    };
+  }
+
   const inferred = inferCategoryFromPrompt(cleanPrompt);
 
   const llmRaw = await callOpenAiCompatible(
-    'You are an HTML5 Canvas/DOM 2D game generator. Return ONLY valid JSON with keys: title, description (max 150 chars), rules (max 200 chars), category (single lowercase word like action, sports, puzzle, racing, strategy, shooter, rhythm, platformer — create a fitting new 1-word category if needed), thumbnailEmoji (1 emoji), accentColor (hex like #ffb703), htmlCode (complete self-contained single-file <!doctype html> playable game tailored specifically to the user prompt, with interactive controls, score, and restart button).',
-    `Build a fun, playable 2D browser game specifically matching this prompt: ${cleanPrompt}`,
-    2800,
+    'You are a 2D arcade game builder for Pixel Games (like Pen Fight, Table Tennis, and Chess). Return ONLY valid JSON with keys: title, description (max 150 chars), rules (max 200 chars), category (single lowercase word like action, sports, puzzle, racing, strategy, shooter, rhythm, platformer — create a fitting 1-word category if needed), thumbnailEmoji (1 emoji), accentColor (hex like #ffb703), htmlCode (complete self-contained single-file <!doctype html> 2D playable game styled in dark lacquer #0c0811, gold #ffb703 borders, crimson #ef233c buttons, jade #06d6a0 highlights, top HUD scoreboard, status banner, interactive controls, and Reset Match button).',
+    `Build a polished, immediately playable 2D browser game matching this prompt: ${cleanPrompt}`,
+    3500,
   );
 
   if (llmRaw) {

@@ -62,4 +62,6 @@ export interface GeneratedGameResult {
   accentColor: string;
   htmlCode: string;
   source: 'llm' | 'builtin';
+  underConstruction?: boolean;
+  message?: string;
 }

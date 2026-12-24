@@ -55,6 +55,10 @@ test('AI commentary and creator assistant return valid outputs', async () => {
   assert.equal(aiPacking.category, 'puzzle');
   assert.ok(aiPacking.htmlCode.includes('Math Book'));
   assert.ok(aiPacking.htmlCode.includes('Pencil Case'));
+
+  const tooBig = await generatePlayableGame('3D open world GTA battle royale');
+  assert.equal(tooBig.underConstruction, true);
+  assert.equal(tooBig.htmlCode, '');
 });
 
 test('API end-to-end: health, guest auth, games feed, publish, and scores', async () => {
