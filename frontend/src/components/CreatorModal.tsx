@@ -206,15 +206,25 @@ export const CreatorModal: React.FC<CreatorModalProps> = ({
                 required
               />
             </label>
-            <label style={{ width: '120px' }}>
+            <label style={{ width: '130px' }}>
               Category
-              <select
+              <input
+                type="text"
+                list="category-suggestions"
                 value={category}
-                onChange={(e) => setCategory(e.target.value as GameCategory)}
-              >
-                <option value="action">Action</option>
-                <option value="sports">Sports</option>
-              </select>
+                onChange={(e) => setCategory(e.target.value)}
+                placeholder="action, puzzle..."
+              />
+              <datalist id="category-suggestions">
+                <option value="action" />
+                <option value="sports" />
+                <option value="puzzle" />
+                <option value="racing" />
+                <option value="strategy" />
+                <option value="shooter" />
+                <option value="rhythm" />
+                <option value="platformer" />
+              </datalist>
             </label>
             <label style={{ width: '76px' }}>
               Icon

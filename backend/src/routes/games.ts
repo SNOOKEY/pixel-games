@@ -72,7 +72,7 @@ export function createGamesRouter(store: DataStore): Router {
         title?: string;
         description?: string;
         rules?: string;
-        category?: 'action' | 'sports';
+        category?: string;
         playUrl?: string;
         htmlCode?: string;
         accentColor?: string;
@@ -105,6 +105,14 @@ export function createGamesRouter(store: DataStore): Router {
         return;
       }
 
+      const normalizedCategory =
+        category
+          ?.trim()
+          .toLowerCase()
+          .replace(/[^a-z0-9-]+/g, '-')
+          .replace(/^-|-$/g, '')
+          .slice(0, 24) || 'action';
+
       const isAiGenerated = Boolean(htmlCode?.trim());
       const game: Game = {
         id: `game-${crypto.randomUUID()}`,
@@ -112,7 +120,7 @@ export function createGamesRouter(store: DataStore): Router {
         title: title.trim().slice(0, 60),
         description: description.trim().slice(0, 240),
         rules: cleanRules.slice(0, 320),
-        category: category === 'sports' ? 'sports' : 'action',
+        category: normalizedCategory,
         sourceType: isAiGenerated ? 'ai_generated' : 'external',
         playUrl: playUrl?.trim() || null,
         htmlCode: htmlCode?.trim() || null,

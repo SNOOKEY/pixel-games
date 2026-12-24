@@ -388,19 +388,44 @@ loop();
 </html>`;
 }
 
+function inferCategoryFromPrompt(prompt: string): {
+  category: GameCategory;
+  emoji: string;
+  accentColor: string;
+} {
+  const lower = prompt.toLowerCase();
+  if (/soccer|football|tennis|basket|goal|catch|hockey|cricket|ping|ball|sport|golf|baseball/.test(lower)) {
+    return { category: 'sports', emoji: '⚽', accentColor: '#06d6a0' };
+  }
+  if (/puzzle|match|tetris|sudoku|word|maze|riddle|logic|brain/.test(lower)) {
+    return { category: 'puzzle', emoji: '🧩', accentColor: '#a78bfa' };
+  }
+  if (/race|racing|car|drift|speed|track|rally|bike|formula/.test(lower)) {
+    return { category: 'racing', emoji: '🏎️', accentColor: '#ff6b9d' };
+  }
+  if (/strategy|chess|tower|defense|empire|tactic|card|deck/.test(lower)) {
+    return { category: 'strategy', emoji: '🧠', accentColor: '#38bdf8' };
+  }
+  if (/shoot|space|laser|alien|blaster|bullet|galaxy|asteroid/.test(lower)) {
+    return { category: 'shooter', emoji: '🚀', accentColor: '#ef233c' };
+  }
+  if (/rhythm|music|beat|dance|piano|drum/.test(lower)) {
+    return { category: 'rhythm', emoji: '🎵', accentColor: '#f472b6' };
+  }
+  if (/platform|jump|run|runner|climb/.test(lower)) {
+    return { category: 'platformer', emoji: '🏃', accentColor: '#fb923c' };
+  }
+  return { category: 'action', emoji: '⚡', accentColor: '#ffb703' };
+}
+
 export async function generatePlayableGame(
   prompt: string,
 ): Promise<GeneratedGameResult> {
   const cleanPrompt = prompt.trim() || 'Neon arcade dodge challenge';
-  const lower = cleanPrompt.toLowerCase();
-  const isSports =
-    /soccer|football|tennis|basket|goal|catch|hockey|cricket|ping|ball|sport|golf|baseball/.test(
-      lower,
-    );
-  const inferredCategory: GameCategory = isSports ? 'sports' : 'action';
+  const inferred = inferCategoryFromPrompt(cleanPrompt);
 
   const llmRaw = await callOpenAiCompatible(
-    'You are an HTML5 Canvas 2D game generator. Return ONLY valid JSON with keys: title, description (max 150 chars), rules (max 200 chars), category ("action" or "sports"), thumbnailEmoji (1 emoji), accentColor (hex like #ffb703), htmlCode (complete self-contained single-file <!doctype html> HTML5 Canvas game with keyboard/mouse controls and score).',
+    'You are an HTML5 Canvas 2D game generator. Return ONLY valid JSON with keys: title, description (max 150 chars), rules (max 200 chars), category (single lowercase word like action, sports, puzzle, racing, strategy, shooter, rhythm, platformer — create a fitting new 1-word category if needed), thumbnailEmoji (1 emoji), accentColor (hex like #ffb703), htmlCode (complete self-contained single-file <!doctype html> HTML5 Canvas game with keyboard/mouse controls and score).',
     `Build a fun, fast 2D browser game for this prompt: ${cleanPrompt}`,
   );
 
@@ -418,6 +443,13 @@ export async function generatePlayableGame(
         parsed.htmlCode &&
         parsed.htmlCode.toLowerCase().includes('<canvas')
       ) {
+        const cleanCat =
+          parsed.category
+            ?.trim()
+            .toLowerCase()
+            .replace(/[^a-z0-9-]+/g, '-')
+            .replace(/^-|-$/g, '')
+            .slice(0, 24) || inferred.category;
         return {
           title: parsed.title.slice(0, 60),
           description: parsed.description.slice(0, 200),
@@ -425,9 +457,9 @@ export async function generatePlayableGame(
             0,
             260,
           ),
-          category: parsed.category === 'sports' ? 'sports' : 'action',
-          thumbnailEmoji: parsed.thumbnailEmoji?.slice(0, 4) || (isSports ? '⚽' : '🚀'),
-          accentColor: parsed.accentColor || '#ffb703',
+          category: cleanCat,
+          thumbnailEmoji: parsed.thumbnailEmoji?.slice(0, 4) || inferred.emoji,
+          accentColor: parsed.accentColor || inferred.accentColor,
           htmlCode: parsed.htmlCode,
           source: 'llm',
         };
@@ -438,24 +470,23 @@ export async function generatePlayableGame(
   }
 
   const meta = await assistCreatorMetadata(cleanPrompt);
-  const emoji = isSports ? '⚽' : '⚡';
-  const accentColor = isSports ? '#06d6a0' : '#ffb703';
   const htmlCode = buildBuiltinHtmlGame({
     title: meta.title,
-    category: inferredCategory,
-    accentColor,
-    emoji,
+    category: inferred.category,
+    accentColor: inferred.accentColor,
+    emoji: inferred.emoji,
   });
 
   return {
     title: meta.title,
     description: meta.description,
-    rules: isSports
-      ? 'Move with your Mouse or Arrow Left/Right (A/D) to catch every incoming ball before it drops!'
-      : 'Move with your Mouse or Arrow Left/Right (A/D) to dodge red hazards and collect green power orbs!',
-    category: inferredCategory,
-    thumbnailEmoji: emoji,
-    accentColor,
+    rules:
+      inferred.category === 'sports'
+        ? 'Move with your Mouse or Arrow Left/Right (A/D) to catch every incoming ball before it drops!'
+        : 'Move with your Mouse or Arrow Left/Right (A/D) to dodge red hazards and collect green power orbs!',
+    category: inferred.category,
+    thumbnailEmoji: inferred.emoji,
+    accentColor: inferred.accentColor,
     htmlCode,
     source: 'builtin',
   };

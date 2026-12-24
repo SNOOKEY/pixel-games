@@ -18,7 +18,7 @@ export interface PublicUser {
 }
 
 export type GameSourceType = 'builtin' | 'external' | 'ai_generated';
-export type GameCategory = 'action' | 'sports';
+export type GameCategory = string;
 
 export interface Game {
   id: string;

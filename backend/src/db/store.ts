@@ -230,7 +230,7 @@ export class PostgresStore implements DataStore {
       title: String(r.title),
       description: String(r.description),
       rules: String(r.rules),
-      category: r.category === 'sports' ? 'sports' : 'action',
+      category: String(r.category || 'action').toLowerCase(),
       sourceType: r.source_type as Game['sourceType'],
       playUrl: r.play_url ? String(r.play_url) : null,
       htmlCode: r.html_code ? String(r.html_code) : null,

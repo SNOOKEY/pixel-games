@@ -804,6 +804,9 @@ select:focus {
   padding: 3px 8px;
   border-radius: 6px;
   letter-spacing: 0.06em;
+  background: var(--gold);
+  color: var(--ink);
+  border: 1.5px solid var(--ink);
 }
 
 .cat-badge.action {

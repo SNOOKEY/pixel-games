@@ -9,7 +9,7 @@ export interface User {
 }
 
 export type Difficulty = 'easy' | 'medium' | 'hard';
-export type GameCategory = 'action' | 'sports';
+export type GameCategory = string;
 
 export interface Game {
   id: string;

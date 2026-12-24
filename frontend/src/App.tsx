@@ -8,11 +8,32 @@ import { Game, GameCategory, ScoreEntry, User } from './types';
 
 type CategoryFilter = 'all' | GameCategory | 'upcoming';
 
+const CATEGORY_EMOJI: Record<string, string> = {
+  action: '⚔️',
+  sports: '🏆',
+  puzzle: '🧩',
+  racing: '🏎️',
+  strategy: '🧠',
+  shooter: '🚀',
+  rhythm: '🎵',
+  platformer: '🏃',
+};
+
+function formatCategoryLabel(cat: string): string {
+  const emoji = CATEGORY_EMOJI[cat] ?? '✨';
+  const label = cat.charAt(0).toUpperCase() + cat.slice(1);
+  return `${emoji} ${label}`;
+}
+
 export const App: React.FC = () => {
   const [user, setUser] = useState<User | null>(() => getStoredAuth().user);
   const [games, setGames] = useState<Game[]>([]);
   const [selectedCategory, setSelectedCategory] =
     useState<CategoryFilter>('all');
+
+  const availableCategories = Array.from(
+    new Set(['action', 'sports', ...games.map((g) => g.category).filter(Boolean)]),
+  );
   const [topScoresByGame, setTopScoresByGame] = useState<
     Record<string, ScoreEntry[]>
   >({});
@@ -175,20 +196,16 @@ export const App: React.FC = () => {
               >
                 🎮 All Games
               </button>
-              <button
-                type="button"
-                className={`cat-pill ${selectedCategory === 'action' ? 'active' : ''}`}
-                onClick={() => setSelectedCategory('action')}
-              >
-                ⚔️ Action
-              </button>
-              <button
-                type="button"
-                className={`cat-pill ${selectedCategory === 'sports' ? 'active' : ''}`}
-                onClick={() => setSelectedCategory('sports')}
-              >
-                🏆 Sports
-              </button>
+              {availableCategories.map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  className={`cat-pill ${selectedCategory === cat ? 'active' : ''}`}
+                  onClick={() => setSelectedCategory(cat)}
+                >
+                  {formatCategoryLabel(cat)}
+                </button>
+              ))}
               <button
                 type="button"
                 className={`cat-pill upcoming ${selectedCategory === 'upcoming' ? 'active' : ''}`}
