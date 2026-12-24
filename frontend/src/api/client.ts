@@ -15,10 +15,14 @@ const USER_KEY = 'pixel_games_user';
 export function getStoredAuth(): { token: string | null; user: User | null } {
   const token = localStorage.getItem(TOKEN_KEY);
   const rawUser = localStorage.getItem(USER_KEY);
-  if (!token || !rawUser) return { token: null, user: null };
+  if (!token || !rawUser || token === 'undefined' || rawUser === 'undefined') {
+    clearStoredAuth();
+    return { token: null, user: null };
+  }
   try {
     return { token, user: JSON.parse(rawUser) as User };
   } catch {
+    clearStoredAuth();
     return { token: null, user: null };
   }
 }
@@ -51,9 +55,23 @@ async function apiFetch<T>(
     headers,
   });
 
-  const data = (await res.json().catch(() => ({}))) as T & { error?: string };
+  const text = await res.text();
+  let data: (T & { error?: string }) | null = null;
+  if (text) {
+    try {
+      data = JSON.parse(text) as T & { error?: string };
+    } catch {
+      data = null;
+    }
+  }
+
   if (!res.ok) {
-    throw new Error(data.error || `Request failed (${res.status})`);
+    throw new Error(data?.error || `Request failed (${res.status})`);
+  }
+  if (!data) {
+    throw new Error(
+      'Invalid API response. Verify VITE_API_URL points to your backend service.',
+    );
   }
   return data;
 }
@@ -64,6 +82,9 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ email, password }),
     });
+    if (!res.token || !res.user) {
+      throw new Error('Login failed: invalid server response.');
+    }
     setStoredAuth(res.token, res.user);
     return res;
   },
@@ -78,6 +99,9 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ email, password, username, role }),
     });
+    if (!res.token || !res.user) {
+      throw new Error('Registration failed: invalid server response.');
+    }
     setStoredAuth(res.token, res.user);
     return res;
   },
@@ -87,6 +111,9 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ username }),
     });
+    if (!res.token || !res.user) {
+      throw new Error('Guest login failed: invalid server response.');
+    }
     setStoredAuth(res.token, res.user);
     return res;
   },
