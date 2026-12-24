@@ -719,6 +719,133 @@ loop();
 </html>`;
 }
 
+function buildSpellingBeeGame(params: {
+  title: string;
+  accentColor: string;
+  emoji: string;
+}): string {
+  const safeTitle = params.title.replace(/[<>&"']/g, '');
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>${safeTitle}</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#0c0811;color:#fdf8ee;font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:14px}
+  .hud{display:flex;gap:14px;align-items:center;margin-bottom:12px;font-weight:700;font-size:14px;flex-wrap:wrap;justify-content:center}
+  .badge{background:${params.accentColor};color:#0c0811;padding:4px 10px;border-radius:999px;font-size:12px}
+  .card{background:#1b1227;border:3px solid #ffb703;border-radius:16px;padding:18px 22px;text-align:center;max-width:520px;width:96%}
+  .word{font-size:32px;font-weight:900;letter-spacing:10px;margin:10px 0;color:#ffb703}
+  .hint{font-size:13px;color:#cabcd4;margin-bottom:14px}
+  .kb{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:440px;margin:0 auto}
+  .key{width:34px;height:36px;border-radius:8px;border:2px solid #3d2a56;background:#261938;color:#fdf8ee;font-weight:800;cursor:pointer}
+  .key:hover:not(:disabled){border-color:#ffb703}
+  .key:disabled{opacity:.3;cursor:not-allowed}
+  .msg{margin-top:12px;font-size:14px;font-weight:700;color:#06d6a0;min-height:20px}
+  .reset{margin-top:10px;background:#ef233c;color:#fff;border:2px solid #fdf8ee;border-radius:8px;padding:7px 14px;font-weight:700;cursor:pointer}
+</style>
+</head>
+<body>
+  <div class="hud">
+    <span class="badge">${params.emoji} ${safeTitle}</span>
+    <span id="score">Score: 0</span>
+    <span id="lives">Lives: ❤️❤️❤️❤️❤️</span>
+  </div>
+  <div class="card">
+    <div class="word" id="word">_ _ _ _ _</div>
+    <div class="hint" id="hint">Hint: ...</div>
+    <div class="kb" id="kb"></div>
+    <div class="msg" id="msg">Guess the missing letters!</div>
+    <button class="reset" id="reset">New Game</button>
+  </div>
+<script>
+const WORDS = [
+  { w:'ARCADE', h:'Classic place full of coin-op video games' },
+  { w:'PUZZLE', h:'A brain-teasing game of logic or pieces' },
+  { w:'TROPHY', h:'Golden prize awarded to a champion' },
+  { w:'PIXEL', h:'Tiny square dot that makes up a retro screen' },
+  { w:'JOYSTICK', h:'Classic lever used to steer arcade heroes' },
+  { w:'CHAMPION', h:'Winner of the whole tournament' },
+  { w:'CHECKMATE', h:'Winning final move in Chess' },
+  { w:'ROCKET', h:'Fast vehicle that blasts into outer space' },
+];
+let idx = 0, guessed = new Set(), lives = 5, score = 0, over = false;
+const wordEl = document.getElementById('word');
+const hintEl = document.getElementById('hint');
+const kbEl = document.getElementById('kb');
+const msgEl = document.getElementById('msg');
+const scoreEl = document.getElementById('score');
+const livesEl = document.getElementById('lives');
+
+function initWord(){
+  const cur = WORDS[idx % WORDS.length];
+  guessed = new Set([cur.w[0], cur.w[cur.w.length - 1]]);
+  hintEl.textContent = 'Hint: ' + cur.h;
+  render();
+}
+
+function render(){
+  const cur = WORDS[idx % WORDS.length].w;
+  wordEl.textContent = cur.split('').map(ch => guessed.has(ch) ? ch : '_').join(' ');
+  scoreEl.textContent = 'Score: ' + score;
+  livesEl.textContent = 'Lives: ' + '❤️'.repeat(Math.max(0, lives));
+  kbEl.innerHTML = '';
+  for (let c = 65; c <= 90; c++){
+    const ch = String.fromCharCode(c);
+    const b = document.createElement('button');
+    b.className = 'key';
+    b.textContent = ch;
+    b.disabled = guessed.has(ch) || over;
+    b.onclick = () => guess(ch);
+    kbEl.appendChild(b);
+  }
+}
+
+function guess(ch){
+  if (over || guessed.has(ch)) return;
+  guessed.add(ch);
+  const cur = WORDS[idx % WORDS.length].w;
+  if (cur.includes(ch)){
+    score += 10;
+    const solved = cur.split('').every(x => guessed.has(x));
+    if (solved){
+      score += 40;
+      msgEl.textContent = '🎉 Solved ' + cur + '! +40 bonus!';
+      idx += 1;
+      setTimeout(() => { if (!over) initWord(); }, 900);
+    } else {
+      msgEl.textContent = 'Nice! ' + ch + ' is in the word!';
+    }
+  } else {
+    lives -= 1;
+    msgEl.textContent = 'Oops, no ' + ch + '!';
+    if (lives <= 0){
+      over = true;
+      msgEl.textContent = 'Game Over! Word was ' + cur + '. Score: ' + score;
+    }
+  }
+  render();
+}
+
+window.addEventListener('keydown', e => {
+  const k = e.key.toUpperCase();
+  if (k.length === 1 && k >= 'A' && k <= 'Z') guess(k);
+});
+
+document.getElementById('reset').onclick = () => {
+  idx = 0; lives = 5; score = 0; over = false;
+  msgEl.textContent = 'Guess the missing letters!';
+  initWord();
+};
+
+initWord();
+</script>
+</body>
+</html>`;
+}
+
 function buildBuiltinHtmlGame(params: {
   prompt: string;
   title: string;
@@ -727,6 +854,9 @@ function buildBuiltinHtmlGame(params: {
   emoji: string;
 }): string {
   const lower = params.prompt.toLowerCase();
+  if (/spell|word|hangman|guess|vocab|letter/.test(lower)) {
+    return buildSpellingBeeGame(params);
+  }
   if (/cross|road|frogger|traffic|highway|street|bridge/.test(lower)) {
     return buildCrossingGame(params);
   }
@@ -871,7 +1001,10 @@ function inferCategoryFromPrompt(prompt: string): {
   if (/soccer|football|tennis|basket|goal|catch|hockey|cricket|ping|ball|sport|golf|baseball/.test(lower)) {
     return { category: 'sports', emoji: '⚽', accentColor: '#06d6a0' };
   }
-  if (/pack|bag|backpack|school|luggage|organi|puzzle|match|tetris|sudoku|word|maze|riddle|logic|brain/.test(lower)) {
+  if (/spell|word|hangman|guess|vocab|letter/.test(lower)) {
+    return { category: 'puzzle', emoji: '🐝', accentColor: '#ffb703' };
+  }
+  if (/pack|bag|backpack|school|luggage|organi|puzzle|match|tetris|sudoku|maze|riddle|logic|brain/.test(lower)) {
     return {
       category: 'puzzle',
       emoji: /bag|backpack|school/.test(lower) ? '🎒' : '🧩',

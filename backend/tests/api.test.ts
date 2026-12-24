@@ -60,6 +60,11 @@ test('AI commentary and creator assistant return valid outputs', async () => {
   assert.equal(aiLudo.category, 'board');
   assert.ok(aiLudo.htmlCode.includes('Roll Dice'));
 
+  const aiSpell = await generatePlayableGame('build a spellbee game');
+  assert.equal(aiSpell.category, 'puzzle');
+  assert.ok(aiSpell.htmlCode.includes('ARCADE'));
+  assert.ok(aiSpell.htmlCode.includes('Guess the missing letters'));
+
   const tooBig = await generatePlayableGame('3D open world GTA battle royale');
   assert.equal(tooBig.underConstruction, true);
   assert.equal(tooBig.htmlCode, '');
