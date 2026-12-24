@@ -112,36 +112,43 @@ async function callOpenAiCompatible(
   ).replace(/\/$/, '');
 
   try {
-    const res = await fetch(`${baseUrl}/chat/completions`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${apiKey}`,
-      },
-      signal: AbortSignal.timeout(55000),
-      body: JSON.stringify({
-        model,
-        temperature: 0.7,
-        max_tokens: maxTokens,
-        messages: [
-          { role: 'system', content: systemPrompt },
-          { role: 'user', content: userPrompt },
-        ],
-      }),
-    });
-    if (!res.ok) {
-      const errBody = await res.text().catch(() => '');
-      console.warn(`[ai] LLM HTTP ${res.status}: ${errBody.slice(0, 200)}`);
-      return { text: null, error: `LLM HTTP ${res.status}` };
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const res = await fetch(`${baseUrl}/chat/completions`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${apiKey}`,
+        },
+        signal: AbortSignal.timeout(55000),
+        body: JSON.stringify({
+          model,
+          temperature: 0.7,
+          max_tokens: maxTokens,
+          messages: [
+            { role: 'system', content: systemPrompt },
+            { role: 'user', content: userPrompt },
+          ],
+        }),
+      });
+      if (res.status === 429 && attempt === 0) {
+        await new Promise((r) => setTimeout(r, 2500));
+        continue;
+      }
+      if (!res.ok) {
+        const errBody = await res.text().catch(() => '');
+        console.warn(`[ai] LLM HTTP ${res.status}: ${errBody.slice(0, 200)}`);
+        return { text: null, error: `LLM HTTP ${res.status}` };
+      }
+      const json = (await res.json()) as {
+        choices?: Array<{ message?: { content?: string } }>;
+      };
+      const content = json.choices?.[0]?.message?.content?.trim() ?? null;
+      if (!content) {
+        return { text: null, error: 'LLM returned empty content' };
+      }
+      return { text: content };
     }
-    const json = (await res.json()) as {
-      choices?: Array<{ message?: { content?: string } }>;
-    };
-    const content = json.choices?.[0]?.message?.content?.trim() ?? null;
-    if (!content) {
-      return { text: null, error: 'LLM returned empty content' };
-    }
-    return { text: content };
+    return { text: null, error: 'LLM HTTP 429 (rate limited)' };
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'Network error';
     console.warn('[ai] LLM request failed:', msg);
@@ -1448,7 +1455,7 @@ RULES: <1 sentence under 200 chars>
 ...complete playable game...
 </html>`,
     `Create a real, playable 2D browser game for this prompt: ${cleanPrompt}`,
-    4000,
+    2200,
   );
 
   let fallbackReason = llm.error;
@@ -1600,7 +1607,7 @@ export async function refinePlayableGame(
   const llm = await callOpenAiCompatible(
     'You are an expert 2D HTML5 game developer. Modify the provided single-file HTML5 game according to the user instruction. Return ONLY the complete updated <!doctype html>...</html> code with no markdown fences.',
     `Instruction: ${cleanInst}\n\nCurrent HTML:\n${currentHtml.slice(0, 12000)}`,
-    4000,
+    2200,
   );
 
   if (llm.text) {

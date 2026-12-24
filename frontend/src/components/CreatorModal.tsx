@@ -64,6 +64,7 @@ export const CreatorModal: React.FC<CreatorModalProps> = ({
       return;
     }
     setError(null);
+    setModerationNote(null);
     setAssisting(true);
     try {
       const res = await api.generateGame(idea);
@@ -118,6 +119,7 @@ export const CreatorModal: React.FC<CreatorModalProps> = ({
 
   const handleAiAssist = async () => {
     setError(null);
+    setModerationNote(null);
     setAssisting(true);
     try {
       const res = await api.creatorAssist(idea, title || undefined);
