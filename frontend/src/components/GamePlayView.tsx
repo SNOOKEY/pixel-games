@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../api/client';
 import { ChessGame } from '../games/ChessGame';
 import { PenFightGame } from '../games/PenFightGame';
+import { SchoolBagGame } from '../games/SchoolBagGame';
 import { TableTennisGame } from '../games/TableTennisGame';
 import { Difficulty, Game, ScoreEntry, User } from '../types';
 import { sound } from '../utils/sound';
@@ -239,6 +240,13 @@ export const GamePlayView: React.FC<GamePlayViewProps> = ({
               />
             ) : game.slug === 'chess' ? (
               <ChessGame
+                difficulty={difficulty}
+                onDifficultyChange={setDifficulty}
+                onCommentary={handleCommentary}
+                onMatchEnd={handleMatchEnd}
+              />
+            ) : game.slug === 'school-bag-packing' ? (
+              <SchoolBagGame
                 difficulty={difficulty}
                 onDifficultyChange={setDifficulty}
                 onCommentary={handleCommentary}

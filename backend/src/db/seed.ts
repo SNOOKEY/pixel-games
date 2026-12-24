@@ -58,6 +58,25 @@ export const SEED_GAMES: Game[] = [
     playsCount: 84,
     createdAt: '2026-01-01T00:00:00.000Z',
   },
+  {
+    id: 'game-school-bag',
+    slug: 'school-bag-packing',
+    title: 'School Bag Packing',
+    description:
+      'Fit your Laptop, Tiffin Box, Books, and Bottle into the 6×5 backpack grid before the school bus leaves!',
+    rules:
+      'Select an item, press R (or Rotate) to spin it, and click an open pocket in your backpack to pack it.',
+    category: 'puzzle',
+    sourceType: 'builtin',
+    playUrl: null,
+    accentColor: '#a78bfa',
+    thumbnailEmoji: '🎒',
+    creatorId: 'system',
+    creatorName: 'Pixel Games Studio',
+    moderationStatus: 'approved',
+    playsCount: 64,
+    createdAt: '2026-01-01T00:00:00.000Z',
+  },
 ];
 
 export const SEED_SCORES: ScoreEntry[] = [

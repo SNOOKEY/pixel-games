@@ -1171,6 +1171,114 @@ select:focus {
   pointer-events: none;
 }
 
+/* School Bag Packing Game */
+.bag-game-layout {
+  display: flex;
+  gap: 18px;
+  align-items: flex-start;
+  justify-content: center;
+  flex-wrap: wrap;
+  padding: 12px 0;
+}
+
+.bag-grid-panel {
+  background: var(--bg-2);
+  border: 3px solid var(--gold);
+  border-radius: 16px;
+  padding: 14px;
+  box-shadow: 6px 6px 0 var(--ink);
+}
+
+.bag-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 52px);
+  grid-template-rows: repeat(5, 52px);
+  gap: 6px;
+}
+
+.bag-cell {
+  width: 52px;
+  height: 52px;
+  background: var(--bg);
+  border: 2px dashed var(--border);
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  font-size: 24px;
+  cursor: pointer;
+  padding: 0;
+  transition: transform 0.1s ease, border-color 0.1s ease;
+}
+
+.bag-cell.filled {
+  border-style: solid;
+  border-color: var(--text);
+  color: var(--ink);
+}
+
+.bag-cell.locked {
+  background: var(--surface-2);
+  border-color: var(--border);
+  cursor: not-allowed;
+}
+
+.bag-cell.preview-valid {
+  border-style: solid;
+  border-color: var(--jade);
+  background: rgba(6, 214, 160, 0.22);
+}
+
+.bag-cell.preview-invalid {
+  border-style: solid;
+  border-color: var(--crimson);
+  background: rgba(239, 35, 60, 0.25);
+}
+
+.bag-tray {
+  background: var(--bg-2);
+  border: 2.5px solid var(--border);
+  border-radius: 14px;
+  padding: 12px;
+  width: 230px;
+}
+
+.bag-tray h4 {
+  margin: 0 0 10px;
+  font-size: 14px;
+  color: var(--gold);
+}
+
+.bag-items-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.bag-item-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--surface);
+  color: var(--text);
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 10px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.bag-item-btn.active {
+  border-color: var(--gold);
+  background: var(--surface-2);
+  box-shadow: 3px 3px 0 var(--crimson);
+}
+
+.bag-item-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
 /* Match End Overlay */
 .match-overlay {
   position: absolute;
