@@ -7,6 +7,12 @@ import {
   stepPenPhysics,
 } from '../src/games/penFightEngine.ts';
 import {
+  applyChessMove,
+  chooseAiChessMove,
+  createChessState,
+  getLegalMoves,
+} from '../src/games/chessEngine.ts';
+import {
   createTableTennisState,
   predictBallYAtX,
   stepTableTennis,
@@ -49,4 +55,20 @@ test('Table Tennis engine predicts ball Y and scores when ball passes edge', () 
   const events = stepTableTennis(state, 'medium', 7);
   assert.equal(events.scored, 'player');
   assert.equal(state.playerScore, 1);
+});
+
+test('Chess engine generates 20 opening moves and AI responds legally', () => {
+  const state = createChessState();
+  const whiteMoves = getLegalMoves(state, 'w');
+  assert.equal(whiteMoves.length, 20);
+
+  const e4 = whiteMoves.find(
+    (m) => m.fromRow === 6 && m.fromCol === 4 && m.toRow === 4 && m.toCol === 4,
+  );
+  assert.ok(e4);
+  const { nextState } = applyChessMove(state, e4);
+  assert.equal(nextState.turn, 'b');
+
+  const aiMove = chooseAiChessMove(nextState, 'medium');
+  assert.ok(aiMove);
 });

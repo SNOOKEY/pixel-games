@@ -39,6 +39,25 @@ export const SEED_GAMES: Game[] = [
     playsCount: 198,
     createdAt: '2026-01-01T00:00:00.000Z',
   },
+  {
+    id: 'game-chess',
+    slug: 'chess',
+    title: 'Chess',
+    description:
+      'Classic 8x8 strategy duel against a minimax AI opponent. Outsmart the engine with forks, pins, and checkmates.',
+    rules:
+      'Click a white piece to see legal moves, then click a highlighted square to move. Checkmate the Black King to win!',
+    category: 'sports',
+    sourceType: 'builtin',
+    playUrl: null,
+    accentColor: '#8b5cf6',
+    thumbnailEmoji: '♟️',
+    creatorId: 'system',
+    creatorName: 'Pixel Games Studio',
+    moderationStatus: 'approved',
+    playsCount: 84,
+    createdAt: '2026-01-01T00:00:00.000Z',
+  },
 ];
 
 export const SEED_SCORES: ScoreEntry[] = [

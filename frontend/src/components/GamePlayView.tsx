@@ -1,5 +1,6 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../api/client';
+import { ChessGame } from '../games/ChessGame';
 import { PenFightGame } from '../games/PenFightGame';
 import { TableTennisGame } from '../games/TableTennisGame';
 import { Difficulty, Game, ScoreEntry, User } from '../types';
@@ -22,6 +23,8 @@ export const GamePlayView: React.FC<GamePlayViewProps> = ({
     `Welcome ${user.username}! Ready for ${game.title}?`,
   );
   const [muted, setMuted] = useState(sound.muted);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const stageRef = useRef<HTMLDivElement | null>(null);
 
   const loadLeaderboard = useCallback(async () => {
     try {
@@ -75,6 +78,41 @@ export const GamePlayView: React.FC<GamePlayViewProps> = ({
     setMuted(sound.muted);
   };
 
+  useEffect(() => {
+    const onFsChange = () => {
+      setIsFullscreen(Boolean(document.fullscreenElement));
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && isFullscreen && !document.fullscreenElement) {
+        setIsFullscreen(false);
+      }
+    };
+    document.addEventListener('fullscreenchange', onFsChange);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('fullscreenchange', onFsChange);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [isFullscreen]);
+
+  const toggleFullscreen = async () => {
+    if (document.fullscreenElement) {
+      await document.exitFullscreen().catch(() => undefined);
+      setIsFullscreen(false);
+      return;
+    }
+    if (stageRef.current?.requestFullscreen) {
+      try {
+        await stageRef.current.requestFullscreen();
+        setIsFullscreen(true);
+        return;
+      } catch {
+        // Fallback to CSS cinema fullscreen
+      }
+    }
+    setIsFullscreen((prev) => !prev);
+  };
+
   return (
     <div className="play-layout">
       <div className="play-header">
@@ -86,48 +124,77 @@ export const GamePlayView: React.FC<GamePlayViewProps> = ({
           <h2>{game.title}</h2>
           <span className="creator-tag">by {game.creatorName}</span>
         </div>
-        <button type="button" className="btn-secondary" onClick={toggleMute}>
-          {muted ? '🔇 Muted' : '🔊 Sound On'}
-        </button>
+        <div className="play-header-actions">
+          <button
+            type="button"
+            className="btn-secondary"
+            onClick={toggleFullscreen}
+          >
+            {isFullscreen ? '⤢ Exit Fullscreen' : '⛶ Fullscreen'}
+          </button>
+          <button type="button" className="btn-secondary" onClick={toggleMute}>
+            {muted ? '🔇 Muted' : '🔊 Sound On'}
+          </button>
+        </div>
       </div>
 
-      <div className="commentary-bar">
-        <span className="ai-badge">AI CASTER</span>
-        <span>{commentary}</span>
-      </div>
-
-      <div className="play-grid">
-        <div className="play-main">
-          {game.slug === 'pen-fight' ? (
-            <PenFightGame
-              difficulty={difficulty}
-              onDifficultyChange={setDifficulty}
-              onCommentary={handleCommentary}
-              onMatchEnd={handleMatchEnd}
-            />
-          ) : game.slug === 'table-tennis' ? (
-            <TableTennisGame
-              difficulty={difficulty}
-              onDifficultyChange={setDifficulty}
-              onCommentary={handleCommentary}
-              onMatchEnd={handleMatchEnd}
-            />
-          ) : (
-            <div className="external-game-frame">
-              <iframe
-                src={game.playUrl ?? 'about:blank'}
-                title={game.title}
-                sandbox="allow-scripts allow-same-origin allow-pointer-lock"
-              />
-            </div>
+      <div
+        ref={stageRef}
+        className={`play-stage-container ${isFullscreen ? 'is-fullscreen' : ''}`}
+      >
+        <div className="commentary-bar">
+          <span className="ai-badge">AI CASTER</span>
+          <span className="flex-1">{commentary}</span>
+          {isFullscreen && (
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={toggleFullscreen}
+            >
+              Exit Fullscreen
+            </button>
           )}
-
-          <div className="rules-box">
-            <strong>How to Play:</strong> {game.rules}
-          </div>
         </div>
 
-        <aside className="leaderboard-panel">
+        <div className="play-grid">
+          <div className="play-main">
+            {game.slug === 'pen-fight' ? (
+              <PenFightGame
+                difficulty={difficulty}
+                onDifficultyChange={setDifficulty}
+                onCommentary={handleCommentary}
+                onMatchEnd={handleMatchEnd}
+              />
+            ) : game.slug === 'table-tennis' ? (
+              <TableTennisGame
+                difficulty={difficulty}
+                onDifficultyChange={setDifficulty}
+                onCommentary={handleCommentary}
+                onMatchEnd={handleMatchEnd}
+              />
+            ) : game.slug === 'chess' ? (
+              <ChessGame
+                difficulty={difficulty}
+                onDifficultyChange={setDifficulty}
+                onCommentary={handleCommentary}
+                onMatchEnd={handleMatchEnd}
+              />
+            ) : (
+              <div className="external-game-frame">
+                <iframe
+                  src={game.playUrl ?? 'about:blank'}
+                  title={game.title}
+                  sandbox="allow-scripts allow-same-origin allow-pointer-lock"
+                />
+              </div>
+            )}
+
+            <div className="rules-box">
+              <strong>How to Play:</strong> {game.rules}
+            </div>
+          </div>
+
+          <aside className="leaderboard-panel">
           <h3>🏆 Top Scores</h3>
           {leaderboard.length === 0 ? (
             <p className="empty-note">No scores yet. Be the first!</p>
@@ -144,6 +211,7 @@ export const GamePlayView: React.FC<GamePlayViewProps> = ({
             </ol>
           )}
         </aside>
+      </div>
       </div>
     </div>
   );
