@@ -184,13 +184,36 @@ export const GamePlayView: React.FC<GamePlayViewProps> = ({
           <span className="ai-badge">AI CASTER // 実況</span>
           <span className="flex-1">{commentary}</span>
           {isFullscreen && (
-            <button
-              type="button"
-              className="btn-secondary"
-              onClick={toggleFullscreen}
-            >
-              Exit Fullscreen
-            </button>
+            <div className="play-header-actions">
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={toggleVoice}
+              >
+                {voiceOn ? '🎙️ Voice On' : '🎙️ Voice Off'}
+              </button>
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={toggleMusic}
+              >
+                {musicOn ? '🎵 Music On' : '🎵 Music Off'}
+              </button>
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={toggleMute}
+              >
+                {muted ? '🔇 Muted' : '🔊 Sound On'}
+              </button>
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={toggleFullscreen}
+              >
+                ⤢ Exit Fullscreen
+              </button>
+            </div>
           )}
         </div>
 
