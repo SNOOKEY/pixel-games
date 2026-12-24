@@ -36,7 +36,7 @@ A lightweight, web-only **2D Gaming & AI-Assisted Creator Platform** (inspired b
 
 ## 3. Current Limitations (Prototype Scope)
 
-1. **2D Browser Games Only (No 3D / AAA / MMO):** Prompts asking for 3D open-world, FPS, or MMO games are intentionally flagged as **Under Construction** for future phases.
+1. **2D / Pixel Games Only (Due to AI Credit Limits):** Because of limited AI credits and token budgets, the platform cannot generate more advanced, large-scale, or 3D/AAA/MMO games—it is intentionally scoped to lightweight 2D pixel-style arcade, puzzle, and board games. Prompts for oversized games are flagged as **Under Construction** for future phases.
 2. **Solo vs. AI Only (No Live PvP Yet):** Matches are currently single-player against Smart AI and global high-score leaderboards; real-time WebSocket multiplayer is not yet implemented.
 3. **Free-Tier LLM Rate Limits:** Rapid back-to-back AI game generations on free-tier providers (e.g., Groq) can hit per-minute token limits (`HTTP 429`). When rate-limited or offline, the platform falls back to built-in game templates (Spelling Bee, Ludo, Road Crossing, Typewriter, Math Challenge, Hand Cricket, School Bag Packing).
 4. **Cloud LLM Requires a Public Endpoint:** Local desktop LLM servers (`127.0.0.1`) work in local dev but cannot be reached by Render's cloud servers—production requires a public `https://` API (Groq, Gemini, OpenRouter, or Mistral).
