@@ -22,6 +22,7 @@ export const GamePlayView: React.FC<GamePlayViewProps> = ({
   const [commentary, setCommentary] = useState<string>(
     `Welcome ${user.username}! Ready for ${game.title}?`,
   );
+  const [activeVoicePack, setActiveVoicePack] = useState<string | null>(null);
   const [muted, setMuted] = useState(sound.muted);
   const [musicOn, setMusicOn] = useState(sound.musicEnabled);
   const [voiceOn, setVoiceOn] = useState(sound.voiceEnabled);
@@ -52,7 +53,8 @@ export const GamePlayView: React.FC<GamePlayViewProps> = ({
       try {
         const res = await api.getCommentary(game.slug, eventType, context);
         setCommentary(res.line);
-        sound.speakCommentary(res.line);
+        const pack = sound.speakCommentary(res.line);
+        setActiveVoicePack(pack);
       } catch {
         // Ignore transient commentary errors
       }
@@ -181,7 +183,9 @@ export const GamePlayView: React.FC<GamePlayViewProps> = ({
         className={`play-stage-container ${isFullscreen ? 'is-fullscreen' : ''}`}
       >
         <div className="commentary-bar">
-          <span className="ai-badge">AI CASTER // 実況</span>
+          <span className="ai-badge">
+            AI CASTER // 実況{activeVoicePack ? ` • 🎙️ ${activeVoicePack}` : ''}
+          </span>
           <span className="flex-1">{commentary}</span>
           {isFullscreen && (
             <div className="play-header-actions">

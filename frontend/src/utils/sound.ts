@@ -25,32 +25,56 @@ class SoundEngine {
     return this.ctx;
   }
 
-  speakCommentary(text: string): void {
+  speakCommentary(text: string): string | null {
     if (
       this.muted ||
       !this.voiceEnabled ||
       typeof window === 'undefined' ||
       !('speechSynthesis' in window)
     ) {
-      return;
+      return null;
     }
     try {
       window.speechSynthesis.cancel();
+      const packs = [
+        {
+          label: 'Ana-Style',
+          genderHint: 'female',
+          pitch: 1.18,
+          rate: 1.02,
+          keywords: ['aria', 'jenny', 'samantha', 'victoria', 'zira', 'karen', 'female', 'natural'],
+        },
+        {
+          label: 'Weeknd-Style',
+          genderHint: 'male',
+          pitch: 0.88,
+          rate: 0.98,
+          keywords: ['guy', 'daniel', 'alex', 'david', 'mark', 'ryan', 'male', 'natural'],
+        },
+      ] as const;
+
+      const pack = packs[Math.floor(Math.random() * packs.length)];
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.lang = 'en-US';
-      utterance.rate = 1.08;
-      utterance.pitch = 1.12;
-      utterance.volume = 0.9;
-      const voices = window.speechSynthesis.getVoices();
-      const enVoice =
-        voices.find((v) => v.lang.startsWith('en') && v.localService) ??
-        voices.find((v) => v.lang.startsWith('en'));
-      if (enVoice) {
-        utterance.voice = enVoice;
+      utterance.rate = pack.rate;
+      utterance.pitch = pack.pitch;
+      utterance.volume = 0.92;
+
+      const voices = window.speechSynthesis
+        .getVoices()
+        .filter((v) => v.lang.startsWith('en'));
+      const matchedVoice =
+        voices.find((v) =>
+          pack.keywords.some((kw) => v.name.toLowerCase().includes(kw)),
+        ) ?? voices[0];
+
+      if (matchedVoice) {
+        utterance.voice = matchedVoice;
       }
       window.speechSynthesis.speak(utterance);
+      return pack.label;
     } catch {
-      // Ignore speech synthesis errors on unsupported browsers
+      return null;
     }
   }
 
