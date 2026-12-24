@@ -17,48 +17,64 @@ const BLOCKED_URL_PATTERNS = [/^javascript:/i, /^data:/i, /^vbscript:/i];
 
 const COMMENTARY_LINES: Record<string, string[]> = {
   'pen-fight:big-hit': [
-    'CRACK! That pen just saw its life flash before its cap!',
-    'Pure classroom physics—no mercy on the wooden desk!',
-    'What a flick! That ink cartridge is rattled!',
+    'BOOM! That pen just got sent to another dimension!',
+    'Desk-shattering flick! Pure classroom legend energy!',
+    'Snap, crackle, CLACK! What a thunderbolt hit!',
   ],
   'pen-fight:knockoff': [
-    'DOWN IT GOES! Straight off the edge of the desk!',
-    'Gravity: 1. Opponent pen: 0.',
-    'Clean sweep! Somebody call the hall monitor!',
+    'OUTTA HERE! Straight off the desk cliff—bye bye!',
+    'Gravity takes the assist! Cleanest knockoff of the day!',
+    'Ring the bell! That pen just left the building!',
   ],
   'pen-fight:near-edge': [
-    'Teetering on the cliff! One sneeze and it is over!',
-    'Living on the edge—literally hanging by the clip!',
+    'Hanging by a thread! One breeze and it is history!',
+    'Living on the edge—literally one millimeter from glory!',
   ],
   'pen-fight:win': [
-    'Undisputed Desk Champion! Pack up your pencil case!',
-    'Victory! That flick belongs in the classroom hall of fame.',
+    'CROWN THE DESK KING! Unstoppable flicks from start to finish!',
+    'Game over, pencil case closed! You own this desk!',
   ],
   'pen-fight:loss': [
-    'Out-flicked! Time to practice your wrist spin.',
-    'The AI sends your pen packing. Rematch?',
+    'AI steals the desk! Shake it off and run it back!',
+    'Tough bounce! Dial up that wrist spin for the rematch!',
   ],
   'table-tennis:score-player': [
-    'Whipped past the paddle! Unreturnable angle!',
-    'Ping, pong, GONE! Clinical placement!',
-    'That spin had the AI guessing!',
+    'LIGHTSPEED WINNER! The AI never even saw that blur!',
+    'Ping, pong, GOODNIGHT! Filthy corner placement!',
+    'That spin was illegal in three galaxies—what a point!',
   ],
   'table-tennis:score-ai': [
-    'AI reads the bounce like a book!',
-    'Too fast on the counter—stay sharp!',
-    'Corner pocket! The robot has warm-up complete.',
+    'Robot reflexes! The AI snapped that back like lightning!',
+    'Too hot to handle—stay locked in on the next serve!',
+    'Corner sniper! The AI is heating up!',
   ],
   'table-tennis:rally': [
-    'Blistering rally! Both paddles are smoking!',
-    'Back and forth at lightspeed—who blinks first?',
+    'UNREAL RALLY! Paddles are practically on fire!',
+    'Back and forth at Mach 10—who blinks first?!',
   ],
   'table-tennis:win': [
-    'Match point converted! Total table domination!',
-    'Game, set, paddle drop! Clean win.',
+    'MATCH POINT NAILED! Total table domination!',
+    'Paddle drop! You just cooked the AI!',
   ],
   'table-tennis:loss': [
-    'The AI takes this set. Dial up your angles!',
-    'Close! One more spin serve and you have got it.',
+    'AI takes the set! One more spin serve and it is yours!',
+    'So close! Reset and bring the heat!',
+  ],
+  'chess:big-hit': [
+    'SNATCHED! Piece off the board—pure tactical violence!',
+    'Clean capture! The board just tilted in your favor!',
+  ],
+  'chess:near-edge': [
+    'CHECK! Nowhere to hide—feel the pressure!',
+    'Siren alert! The King is sweating bullets!',
+  ],
+  'chess:win': [
+    'CHECKMATE! Grandmaster brainwaves—take a bow!',
+    'King trapped, crown claimed! Absolute masterpiece!',
+  ],
+  'chess:loss': [
+    'Checkmate by the silicon brain! Ready for revenge?',
+    'The AI sprung a trap—run it back and flip the script!',
   ],
 };
 
@@ -110,7 +126,7 @@ export async function generateCommentary(
   context?: string,
 ): Promise<{ line: string; source: 'llm' | 'builtin' }> {
   const llmText = await callOpenAiCompatible(
-    'You are an energetic, playful 2D arcade commentator. Reply with ONE punchy, family-friendly one-liner (max 16 words).',
+    'You are an electrifying, catchy, hooky English esports arcade caster. Reply with ONE punchy, memorable one-liner (max 14 words) that sounds great spoken aloud.',
     `Game: ${gameSlug}. Event: ${eventType}. Details: ${context ?? 'none'}.`,
   );
   if (llmText) {

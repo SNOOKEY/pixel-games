@@ -1,6 +1,12 @@
 class SoundEngine {
   private ctx: AudioContext | null = null;
   public muted = false;
+  public musicEnabled = true;
+  public voiceEnabled = true;
+
+  private musicTimer: number | null = null;
+  private musicStep = 0;
+  private activeSong: string | null = null;
 
   private ensureContext(): AudioContext | null {
     if (this.muted) return null;
@@ -17,6 +23,133 @@ class SoundEngine {
       void this.ctx.resume();
     }
     return this.ctx;
+  }
+
+  speakCommentary(text: string): void {
+    if (
+      this.muted ||
+      !this.voiceEnabled ||
+      typeof window === 'undefined' ||
+      !('speechSynthesis' in window)
+    ) {
+      return;
+    }
+    try {
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = 'en-US';
+      utterance.rate = 1.08;
+      utterance.pitch = 1.12;
+      utterance.volume = 0.9;
+      const voices = window.speechSynthesis.getVoices();
+      const enVoice =
+        voices.find((v) => v.lang.startsWith('en') && v.localService) ??
+        voices.find((v) => v.lang.startsWith('en'));
+      if (enVoice) {
+        utterance.voice = enVoice;
+      }
+      window.speechSynthesis.speak(utterance);
+    } catch {
+      // Ignore speech synthesis errors on unsupported browsers
+    }
+  }
+
+  stopVoice(): void {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+  }
+
+  startGameMusic(slug: string): void {
+    if (this.activeSong === slug && this.musicTimer !== null) return;
+    this.stopGameMusic();
+    this.activeSong = slug;
+    if (this.muted || !this.musicEnabled || typeof window === 'undefined') {
+      return;
+    }
+
+    const patterns: Record<
+      string,
+      { tempoMs: number; notes: number[]; bass: number[]; wave: OscillatorType }
+    > = {
+      'pen-fight': {
+        // Playful classroom arcade groove
+        tempoMs: 210,
+        notes: [523.25, 0, 659.25, 587.33, 523.25, 0, 783.99, 659.25],
+        bass: [130.81, 130.81, 164.81, 146.83, 130.81, 130.81, 196.0, 164.81],
+        wave: 'triangle',
+      },
+      'table-tennis': {
+        // Fast 140-BPM synth-pop rally beat
+        tempoMs: 155,
+        notes: [440, 523.25, 659.25, 523.25, 880, 783.99, 659.25, 587.33],
+        bass: [110, 110, 146.83, 146.83, 130.81, 130.81, 164.81, 196.0],
+        wave: 'square',
+      },
+      chess: {
+        // Chill tactical neo-Tokyo lo-fi loop
+        tempoMs: 320,
+        notes: [392.0, 493.88, 587.33, 0, 440.0, 523.25, 659.25, 0],
+        bass: [98.0, 98.0, 110.0, 110.0, 123.47, 123.47, 98.0, 98.0],
+        wave: 'sine',
+      },
+      default: {
+        tempoMs: 200,
+        notes: [440, 554.37, 659.25, 880, 659.25, 554.37, 440, 0],
+        bass: [110, 110, 164.81, 164.81, 146.83, 146.83, 110, 110],
+        wave: 'triangle',
+      },
+    };
+
+    const song = patterns[slug] ?? patterns.default;
+    this.musicStep = 0;
+
+    this.musicTimer = window.setInterval(() => {
+      if (this.muted || !this.musicEnabled) return;
+      const ctx = this.ensureContext();
+      if (!ctx) return;
+
+      const idx = this.musicStep % song.notes.length;
+      const leadFreq = song.notes[idx];
+      const bassFreq = song.bass[idx];
+      const now = ctx.currentTime;
+
+      if (leadFreq > 0) {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = song.wave;
+        osc.frequency.setValueAtTime(leadFreq, now);
+        gain.gain.setValueAtTime(0.035, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + song.tempoMs / 1100);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + song.tempoMs / 1000);
+      }
+
+      if (bassFreq > 0) {
+        const bOsc = ctx.createOscillator();
+        const bGain = ctx.createGain();
+        bOsc.type = 'triangle';
+        bOsc.frequency.setValueAtTime(bassFreq, now);
+        bGain.gain.setValueAtTime(0.045, now);
+        bGain.gain.exponentialRampToValueAtTime(0.001, now + song.tempoMs / 950);
+        bOsc.connect(bGain);
+        bGain.connect(ctx.destination);
+        bOsc.start(now);
+        bOsc.stop(now + song.tempoMs / 900);
+      }
+
+      this.musicStep += 1;
+    }, song.tempoMs);
+  }
+
+  stopGameMusic(): void {
+    if (this.musicTimer !== null && typeof window !== 'undefined') {
+      window.clearInterval(this.musicTimer);
+      this.musicTimer = null;
+    }
+    this.activeSong = null;
   }
 
   playClack(intensity = 0.7): void {

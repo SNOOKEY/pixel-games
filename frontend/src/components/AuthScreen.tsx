@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { api } from '../api/client';
 import { User } from '../types';
+import { LiquidGlassBackdrop } from './LiquidGlassBackdrop';
 
 interface AuthScreenProps {
   onAuthenticated: (user: User, action: 'login' | 'register' | 'guest') => void;
@@ -48,6 +49,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onAuthenticated }) => {
 
   return (
     <div className="auth-page">
+      <LiquidGlassBackdrop showWatermark />
       <div className="jp-vertical-rail left" aria-hidden="true">
         ピクセル・アーケード・スタジアム ★ 2D 対戦プラットフォーム
       </div>

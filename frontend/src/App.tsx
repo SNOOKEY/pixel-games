@@ -3,6 +3,7 @@ import { api, clearStoredAuth, getStoredAuth } from './api/client';
 import { AuthScreen } from './components/AuthScreen';
 import { CreatorModal } from './components/CreatorModal';
 import { GamePlayView } from './components/GamePlayView';
+import { LiquidGlassBackdrop } from './components/LiquidGlassBackdrop';
 import { Game, GameCategory, ScoreEntry, User } from './types';
 
 type CategoryFilter = 'all' | GameCategory | 'upcoming';
@@ -90,6 +91,7 @@ export const App: React.FC = () => {
 
   return (
     <div className="app-shell">
+      <LiquidGlassBackdrop showWatermark={false} />
       <header className="topbar">
         <div
           className="topbar-brand"

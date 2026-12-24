@@ -198,6 +198,114 @@ select {
   box-shadow: 4px 4px 0 var(--ink);
 }
 
+/* Liquid Glass Interactive Backdrop */
+.liquid-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.liquid-svg-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+.liquid-bg-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.32;
+  filter: saturate(1.25) contrast(1.08);
+}
+
+.liquid-bg-scrim {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at 50% 35%,
+    rgba(18, 10, 29, 0.52) 0%,
+    rgba(12, 8, 17, 0.88) 72%
+  );
+}
+
+.liquid-bg-typography {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding-bottom: 24px;
+  opacity: 0.28;
+  user-select: none;
+}
+
+.liquid-bg-typography span {
+  font-family: 'Dela Gothic One', 'Noto Sans JP', sans-serif;
+  font-size: clamp(20px, 4vw, 44px);
+  letter-spacing: 0.08em;
+  color: #fff;
+}
+
+.liquid-dot-grid {
+  margin-top: 10px;
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 6px;
+  width: min(360px, 80vw);
+}
+
+.liquid-dot-grid span {
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.7);
+}
+
+.liquid-glass-orb {
+  position: fixed;
+  width: 210px;
+  height: 210px;
+  margin-left: -105px;
+  margin-top: -105px;
+  border-radius: 50%;
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+  backdrop-filter: blur(12px) saturate(1.7);
+  -webkit-backdrop-filter: blur(12px) saturate(1.7);
+  background: radial-gradient(
+    circle at 30% 25%,
+    rgba(255, 255, 255, 0.32),
+    rgba(255, 183, 3, 0.1) 48%,
+    rgba(239, 35, 60, 0.14) 100%
+  );
+  border: 1.5px solid rgba(255, 255, 255, 0.48);
+  box-shadow:
+    0 18px 46px rgba(0, 0, 0, 0.42),
+    inset 0 2px 6px rgba(255, 255, 255, 0.55),
+    inset -4px -6px 14px rgba(239, 35, 60, 0.28),
+    inset 4px 6px 14px rgba(6, 214, 160, 0.24);
+  filter: url(#liquid-glass-refract);
+  transition: transform 0.15s ease;
+}
+
+.liquid-glass-orb:active {
+  cursor: grabbing;
+  transform: scale(1.04);
+}
+
+.auth-card,
+.topbar,
+.main-content {
+  position: relative;
+  z-index: 2;
+}
+
 /* Auth Screen — Japanese Maximalist Entrance */
 .auth-page {
   position: relative;

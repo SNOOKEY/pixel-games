@@ -23,6 +23,8 @@ export const GamePlayView: React.FC<GamePlayViewProps> = ({
     `Welcome ${user.username}! Ready for ${game.title}?`,
   );
   const [muted, setMuted] = useState(sound.muted);
+  const [musicOn, setMusicOn] = useState(sound.musicEnabled);
+  const [voiceOn, setVoiceOn] = useState(sound.voiceEnabled);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const stageRef = useRef<HTMLDivElement | null>(null);
 
@@ -38,13 +40,19 @@ export const GamePlayView: React.FC<GamePlayViewProps> = ({
   useEffect(() => {
     void api.recordPlay(game.id);
     void loadLeaderboard();
-  }, [game.id, loadLeaderboard]);
+    sound.startGameMusic(game.slug);
+    return () => {
+      sound.stopGameMusic();
+      sound.stopVoice();
+    };
+  }, [game.id, game.slug, loadLeaderboard]);
 
   const handleCommentary = useCallback(
     async (eventType: string, context?: string) => {
       try {
         const res = await api.getCommentary(game.slug, eventType, context);
         setCommentary(res.line);
+        sound.speakCommentary(res.line);
       } catch {
         // Ignore transient commentary errors
       }
@@ -76,6 +84,30 @@ export const GamePlayView: React.FC<GamePlayViewProps> = ({
   const toggleMute = () => {
     sound.muted = !sound.muted;
     setMuted(sound.muted);
+    if (sound.muted) {
+      sound.stopGameMusic();
+      sound.stopVoice();
+    } else if (sound.musicEnabled) {
+      sound.startGameMusic(game.slug);
+    }
+  };
+
+  const toggleMusic = () => {
+    sound.musicEnabled = !sound.musicEnabled;
+    setMusicOn(sound.musicEnabled);
+    if (sound.musicEnabled && !sound.muted) {
+      sound.startGameMusic(game.slug);
+    } else {
+      sound.stopGameMusic();
+    }
+  };
+
+  const toggleVoice = () => {
+    sound.voiceEnabled = !sound.voiceEnabled;
+    setVoiceOn(sound.voiceEnabled);
+    if (!sound.voiceEnabled) {
+      sound.stopVoice();
+    }
   };
 
   useEffect(() => {
@@ -131,6 +163,12 @@ export const GamePlayView: React.FC<GamePlayViewProps> = ({
             onClick={toggleFullscreen}
           >
             {isFullscreen ? '⤢ Exit Fullscreen' : '⛶ Fullscreen'}
+          </button>
+          <button type="button" className="btn-secondary" onClick={toggleVoice}>
+            {voiceOn ? '🎙️ Voice On' : '🎙️ Voice Off'}
+          </button>
+          <button type="button" className="btn-secondary" onClick={toggleMusic}>
+            {musicOn ? '🎵 Music On' : '🎵 Music Off'}
           </button>
           <button type="button" className="btn-secondary" onClick={toggleMute}>
             {muted ? '🔇 Muted' : '🔊 Sound On'}
