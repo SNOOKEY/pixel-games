@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { Pool } from 'pg';
 import { Game, ScoreEntry, User } from '../types.js';
+import { SCHEMA_SQL } from './schema.js';
 import { SEED_GAMES, SEED_SCORES } from './seed.js';
 
 export interface DataStore {
@@ -127,12 +128,7 @@ export class PostgresStore implements DataStore {
   }
 
   async init(): Promise<void> {
-    const schemaPath = path.resolve(
-      import.meta.dirname,
-      'schema.sql',
-    );
-    const schemaSql = fs.readFileSync(schemaPath, 'utf-8');
-    await this.pool.query(schemaSql);
+    await this.pool.query(SCHEMA_SQL);
 
     for (const game of SEED_GAMES) {
       await this.pool.query(
