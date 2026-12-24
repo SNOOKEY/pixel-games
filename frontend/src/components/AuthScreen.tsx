@@ -3,7 +3,7 @@ import { api } from '../api/client';
 import { User } from '../types';
 
 interface AuthScreenProps {
-  onAuthenticated: (user: User) => void;
+  onAuthenticated: (user: User, action: 'login' | 'register' | 'guest') => void;
 }
 
 export const AuthScreen: React.FC<AuthScreenProps> = ({ onAuthenticated }) => {
@@ -25,7 +25,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onAuthenticated }) => {
         mode === 'login'
           ? await api.login(email, password)
           : await api.register(email, password, username, role);
-      onAuthenticated(res.user);
+      onAuthenticated(res.user, mode);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Authentication failed');
     } finally {
@@ -38,7 +38,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onAuthenticated }) => {
     setLoading(true);
     try {
       const res = await api.guest(guestName.trim() || undefined);
-      onAuthenticated(res.user);
+      onAuthenticated(res.user, 'guest');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Guest sign-in failed');
     } finally {

@@ -14,6 +14,7 @@ export const App: React.FC = () => {
   const [activeGame, setActiveGame] = useState<Game | null>(null);
   const [creatorOpen, setCreatorOpen] = useState(false);
   const [loadingFeed, setLoadingFeed] = useState(false);
+  const [authNotice, setAuthNotice] = useState<string | null>(null);
 
   const loadFeed = useCallback(async () => {
     setLoadingFeed(true);
@@ -55,8 +56,32 @@ export const App: React.FC = () => {
     setTopScoresByGame((prev) => ({ ...prev, [game.id]: [] }));
   };
 
+  const handleAuthenticated = (
+    u: User,
+    action: 'login' | 'register' | 'guest',
+  ) => {
+    setUser(u);
+    if (action === 'register') {
+      setAuthNotice(
+        `Account created! Welcome, ${u.username}${u.email ? ` (${u.email})` : ''}.`,
+      );
+    } else if (action === 'login') {
+      setAuthNotice(
+        `Signed in! Welcome back, ${u.username}${u.email ? ` (${u.email})` : ''}.`,
+      );
+    } else {
+      setAuthNotice(`Quick Guest session started as ${u.username}.`);
+    }
+  };
+
+  useEffect(() => {
+    if (!authNotice) return;
+    const timer = window.setTimeout(() => setAuthNotice(null), 5000);
+    return () => window.clearTimeout(timer);
+  }, [authNotice]);
+
   if (!user) {
-    return <AuthScreen onAuthenticated={(u) => setUser(u)} />;
+    return <AuthScreen onAuthenticated={handleAuthenticated} />;
   }
 
   return (
@@ -88,6 +113,19 @@ export const App: React.FC = () => {
       </header>
 
       <main className="main-content">
+        {authNotice && (
+          <div className="auth-toast" role="status">
+            <span>✓ {authNotice}</span>
+            <button
+              type="button"
+              className="btn-icon"
+              onClick={() => setAuthNotice(null)}
+              aria-label="Dismiss"
+            >
+              ✕
+            </button>
+          </div>
+        )}
         {activeGame ? (
           <GamePlayView
             game={activeGame}
