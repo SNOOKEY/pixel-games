@@ -980,6 +980,121 @@ pickWord();
 </html>`;
 }
 
+function buildHandCricketGame(params: {
+  title: string;
+  accentColor: string;
+  emoji: string;
+}): string {
+  const safeTitle = params.title.replace(/[<>&"']/g, '');
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>${safeTitle}</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#0c0811;color:#fdf8ee;font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:14px}
+  .hud{display:flex;gap:14px;align-items:center;margin-bottom:12px;font-weight:700;font-size:14px;flex-wrap:wrap;justify-content:center}
+  .badge{background:${params.accentColor};color:#0c0811;padding:4px 10px;border-radius:999px;font-size:12px}
+  .pitch{background:#1b1227;border:3px solid #ffb703;border-radius:16px;padding:20px;text-align:center;max-width:500px;width:96%}
+  .hands{display:flex;justify-content:space-around;margin:14px 0;font-size:20px;font-weight:800}
+  .hand-box{background:#261938;border:2px solid #3d2a56;border-radius:12px;padding:12px 18px;min-width:130px}
+  .hand-val{font-size:34px;color:#ffb703;margin-top:4px}
+  .btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:14px 0}
+  .run-btn{width:54px;height:54px;border-radius:12px;border:2px solid #fdf8ee;background:#261938;color:#fdf8ee;font-size:20px;font-weight:900;cursor:pointer}
+  .run-btn:hover:not(:disabled){border-color:#06d6a0;background:#06d6a0;color:#0c0811}
+  .run-btn:disabled{opacity:.35;cursor:not-allowed}
+  .msg{font-size:14px;font-weight:700;color:#06d6a0;min-height:20px;margin-top:8px}
+  .reset{margin-top:12px;background:#ef233c;color:#fff;border:2px solid #fdf8ee;border-radius:8px;padding:8px 16px;font-weight:700;cursor:pointer}
+</style>
+</head>
+<body>
+  <div class="hud">
+    <span class="badge">${params.emoji} ${safeTitle}</span>
+    <span id="innings">1st Innings: You Bat</span>
+    <span id="score">You: 0/0</span>
+    <span id="aiScore">AI: 0/0</span>
+  </div>
+  <div class="pitch">
+    <div class="hands">
+      <div class="hand-box"><div>Your Hand</div><div class="hand-val" id="youHand">-</div></div>
+      <div class="hand-box"><div>AI Hand</div><div class="hand-val" id="aiHand">-</div></div>
+    </div>
+    <div class="btns" id="btns"></div>
+    <div class="msg" id="msg">Pick 1, 2, 3, 4, or 6! Same number = OUT (1 wicket each)!</div>
+    <button class="reset" id="reset">New Match</button>
+  </div>
+<script>
+const RUNS = [1, 2, 3, 4, 6];
+let phase = 'bat', you = 0, ai = 0, target = null, over = false;
+const btnsEl = document.getElementById('btns');
+const msgEl = document.getElementById('msg');
+
+function render(){
+  document.getElementById('innings').textContent = over ? 'Match Over' : (phase === 'bat' ? '1st Innings: You Bat' : '2nd Innings: You Bowl (Target ' + target + ')');
+  document.getElementById('score').textContent = 'You: ' + you + (phase === 'bat' && !over ? '/0' : '/1');
+  document.getElementById('aiScore').textContent = 'AI: ' + ai + (over && phase === 'bowl' && ai < target ? '/1' : '/0');
+  btnsEl.innerHTML = '';
+  for (const r of RUNS){
+    const b = document.createElement('button');
+    b.className = 'run-btn';
+    b.textContent = String(r);
+    b.disabled = over;
+    b.onclick = () => playBall(r);
+    btnsEl.appendChild(b);
+  }
+}
+
+function playBall(pick){
+  if (over) return;
+  const aiPick = RUNS[Math.floor(Math.random()*RUNS.length)];
+  document.getElementById('youHand').textContent = String(pick);
+  document.getElementById('aiHand').textContent = String(aiPick);
+
+  if (phase === 'bat'){
+    if (pick === aiPick){
+      target = you + 1;
+      phase = 'bowl';
+      msgEl.textContent = '💥 OUT! Both picked ' + pick + '! AI needs ' + target + ' to win.';
+      window.parent.postMessage({ type: 'pixel-games:commentary', eventType: 'near-edge', context: 'wicket' }, '*');
+    } else {
+      you += pick;
+      msgEl.textContent = pick === 6 ? '🔥 SIXER! +' + pick + ' runs!' : '+' + pick + ' runs!';
+      if (pick >= 4) window.parent.postMessage({ type: 'pixel-games:commentary', eventType: 'big-hit', context: pick + ' runs' }, '*');
+    }
+  } else {
+    if (pick === aiPick){
+      over = true;
+      msgEl.textContent = '🏆 BOWLED HIM! You win by ' + (target - 1 - ai) + ' runs!';
+      window.parent.postMessage({ type: 'pixel-games:commentary', eventType: 'win', context: 'hand cricket' }, '*');
+    } else {
+      ai += aiPick;
+      if (ai >= target){
+        over = true;
+        msgEl.textContent = '💥 AI chased ' + target + ' and won!';
+        window.parent.postMessage({ type: 'pixel-games:commentary', eventType: 'loss', context: 'hand cricket' }, '*');
+      } else {
+        msgEl.textContent = 'AI scored ' + aiPick + '. Needs ' + (target - ai) + ' more!';
+      }
+    }
+  }
+  render();
+}
+
+document.getElementById('reset').onclick = () => {
+  phase = 'bat'; you = 0; ai = 0; target = null; over = false;
+  document.getElementById('youHand').textContent = '-';
+  document.getElementById('aiHand').textContent = '-';
+  msgEl.textContent = 'Pick 1, 2, 3, 4, or 6! Same number = OUT!';
+  render();
+};
+render();
+</script>
+</body>
+</html>`;
+}
+
 function buildBuiltinHtmlGame(params: {
   prompt: string;
   title: string;
@@ -988,6 +1103,9 @@ function buildBuiltinHtmlGame(params: {
   emoji: string;
 }): string {
   const lower = params.prompt.toLowerCase();
+  if (/cricket|wicket|bat|bowl|sixer|runs/.test(lower)) {
+    return buildHandCricketGame(params);
+  }
   if (/type|typing|typewriter|keyboard|wpm/.test(lower)) {
     return buildTypewriterGame(params);
   }
@@ -1317,6 +1435,9 @@ RULES: <1 sentence under 200 chars>
     emoji: inferred.emoji,
   });
 
+  const isCricket = /cricket|wicket|bat|bowl|sixer|runs/.test(
+    cleanPrompt.toLowerCase(),
+  );
   const isTypewriter = /type|typing|typewriter|keyboard|wpm/.test(
     cleanPrompt.toLowerCase(),
   );
@@ -1330,17 +1451,19 @@ RULES: <1 sentence under 200 chars>
   return {
     title: meta.title,
     description: meta.description,
-    rules: isTypewriter
-      ? 'Type each displayed word as fast as you can on your keyboard before the 45-second timer runs out!'
-      : isLudo
-        ? 'Click Roll Dice to race your red token to square 27! Roll a 6 for a bonus roll, and land on AI to send it back to Start.'
-        : isPacking
-          ? 'Select each school item from the tray and click an open pocket in your backpack before the school bus timer runs out!'
-          : inferred.category === 'sports'
-            ? 'Move with your Mouse or Arrow Left/Right (A/D) to catch every incoming ball before it drops!'
-            : 'Move with your Mouse or Arrow Left/Right (A/D) to score points and beat the high score!',
+    rules: isCricket
+      ? 'Pick 1, 2, 3, 4, or 6 to bat! Same number as AI = OUT (1 wicket each). Defend your target in the 2nd innings!'
+      : isTypewriter
+        ? 'Type each displayed word as fast as you can on your keyboard before the 45-second timer runs out!'
+        : isLudo
+          ? 'Click Roll Dice to race your red token to square 27! Roll a 6 for a bonus roll, and land on AI to send it back to Start.'
+          : isPacking
+            ? 'Select each school item from the tray and click an open pocket in your backpack before the school bus timer runs out!'
+            : inferred.category === 'sports'
+              ? 'Move with your Mouse or Arrow Left/Right (A/D) to catch every incoming ball before it drops!'
+              : 'Move with your Mouse or Arrow Left/Right (A/D) to score points and beat the high score!',
     category: isLudo ? 'board' : inferred.category,
-    thumbnailEmoji: isLudo ? '🎲' : inferred.emoji,
+    thumbnailEmoji: isCricket ? '🏏' : isLudo ? '🎲' : inferred.emoji,
     accentColor: inferred.accentColor,
     htmlCode,
     source: 'builtin',

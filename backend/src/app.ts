@@ -31,6 +31,9 @@ export function createApp(store: DataStore): express.Express {
       status: 'ok',
       service: 'pixel-games-api',
       storage: process.env.DATABASE_URL ? 'postgres' : 'local-json',
+      aiConfigured: Boolean(process.env.AI_API_KEY?.trim()),
+      aiModel: process.env.AI_MODEL?.trim() || 'gpt-4o-mini',
+      aiBaseUrl: process.env.AI_BASE_URL?.trim() || 'https://api.openai.com/v1',
     });
   });
 

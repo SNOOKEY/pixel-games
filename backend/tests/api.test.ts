@@ -69,6 +69,10 @@ test('AI commentary and creator assistant return valid outputs', async () => {
   assert.equal(aiType.category, 'puzzle');
   assert.ok(aiType.htmlCode.includes('TYPEWRITER'));
 
+  const aiCricket = await generatePlayableGame('hand cricket game with 1,2,3,4,6 and 1 wicket');
+  assert.equal(aiCricket.category, 'sports');
+  assert.ok(aiCricket.htmlCode.includes('1st Innings'));
+
   const tooBig = await generatePlayableGame('3D open world GTA battle royale');
   assert.equal(tooBig.underConstruction, true);
   assert.equal(tooBig.htmlCode, '');
