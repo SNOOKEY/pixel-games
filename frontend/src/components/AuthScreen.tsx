@@ -127,7 +127,25 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onAuthenticated }) => {
             </label>
           )}
 
-          {error && <div className="error-banner">{error}</div>}
+          {error && (
+            <div className="error-banner">
+              <div>{error}</div>
+              {mode === 'register' &&
+                error.toLowerCase().includes('already') && (
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    style={{ marginTop: '8px', padding: '6px 10px', fontSize: '12px' }}
+                    onClick={() => {
+                      setMode('login');
+                      setError(null);
+                    }}
+                  >
+                    Switch to Sign In with this email →
+                  </button>
+                )}
+            </div>
+          )}
 
           <button type="submit" className="btn-primary" disabled={loading}>
             {loading

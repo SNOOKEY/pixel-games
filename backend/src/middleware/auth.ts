@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import { NextFunction, Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
 import { PublicUser } from '../types.js';
@@ -6,11 +7,20 @@ export interface AuthenticatedRequest extends Request {
   user?: PublicUser;
 }
 
+const EPHEMERAL_FALLBACK_SECRET = crypto.randomBytes(32).toString('hex');
+let warnedMissingSecret = false;
+
 function getJwtSecret(): string {
   const secret = process.env.JWT_SECRET?.trim();
   if (!secret) {
     if (process.env.NODE_ENV === 'production') {
-      throw new Error('JWT_SECRET environment variable must be set in production.');
+      if (!warnedMissingSecret) {
+        warnedMissingSecret = true;
+        console.warn(
+          '[auth] WARNING: JWT_SECRET is not set in production. Using an ephemeral runtime secret; set JWT_SECRET in Render Environment so sessions persist across restarts.',
+        );
+      }
+      return EPHEMERAL_FALLBACK_SECRET;
     }
     return 'dev-secret-change-in-production';
   }
