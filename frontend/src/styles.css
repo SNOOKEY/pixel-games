@@ -1443,7 +1443,8 @@ select:focus {
   gap: 8px;
 }
 
-.ai-assist-row input {
+.ai-assist-row input,
+.ai-assist-row textarea {
   flex: 1;
 }
 

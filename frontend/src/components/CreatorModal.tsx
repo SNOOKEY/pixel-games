@@ -49,9 +49,13 @@ export const CreatorModal: React.FC<CreatorModalProps> = ({
 
   if (!isOpen) return null;
 
+  const MIN_PROMPT_LENGTH = 100;
+
   const handleGenerateGame = async () => {
-    if (!idea.trim()) {
-      setError('Describe your game prompt first!');
+    if (createMode === 'ai' && idea.trim().length < MIN_PROMPT_LENGTH) {
+      setError(
+        `Please describe your game in at least ${MIN_PROMPT_LENGTH} characters (controls, goal, and theme) so AI builds it accurately.`,
+      );
       return;
     }
     setError(null);
@@ -203,14 +207,14 @@ export const CreatorModal: React.FC<CreatorModalProps> = ({
         <div className="ai-assist-box">
           <label>
             {createMode === 'ai'
-              ? 'Describe the game you want AI to build & categorize'
+              ? `Describe the game you want AI to build (${idea.trim().length}/${MIN_PROMPT_LENGTH} chars min)`
               : 'AI Creator Assistant (auto-fill metadata)'}
             <div className="ai-assist-row">
-              <input
-                type="text"
+              <textarea
+                rows={createMode === 'ai' ? 3 : 1}
                 placeholder={
                   createMode === 'ai'
-                    ? 'e.g. Fast neon asteroid dodge or soccer ball catcher'
+                    ? 'Describe the mechanics, controls, and win/loss goal (min 100 chars)... e.g. A fast typewriter game where retro words appear on screen and you type them before the 45-second timer ends.'
                     : 'e.g. Retro space dodge game with neon asteroids'
                 }
                 value={idea}
@@ -222,7 +226,11 @@ export const CreatorModal: React.FC<CreatorModalProps> = ({
                 onClick={
                   createMode === 'ai' ? handleGenerateGame : handleAiAssist
                 }
-                disabled={assisting}
+                disabled={
+                  assisting ||
+                  (createMode === 'ai' &&
+                    idea.trim().length < MIN_PROMPT_LENGTH)
+                }
               >
                 {assisting
                   ? 'Building...'

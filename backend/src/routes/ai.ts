@@ -36,8 +36,11 @@ export function createAiRouter(): Router {
 
   router.post('/generate-game', async (req, res) => {
     const { prompt } = req.body as { prompt?: string };
-    if (!prompt || prompt.trim().length < 3) {
-      res.status(400).json({ error: 'Please enter a short game prompt.' });
+    if (!prompt || prompt.trim().length < 20) {
+      res.status(400).json({
+        error:
+          'Please provide a detailed game description (at least 20 characters).',
+      });
       return;
     }
     const result = await generatePlayableGame(prompt);
