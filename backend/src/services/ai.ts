@@ -96,6 +96,7 @@ function pickRandom(items: string[]): string {
 async function callOpenAiCompatible(
   systemPrompt: string,
   userPrompt: string,
+  maxTokens = 180,
 ): Promise<string | null> {
   const apiKey = process.env.AI_API_KEY?.trim();
   if (!apiKey) return null;
@@ -114,7 +115,7 @@ async function callOpenAiCompatible(
       body: JSON.stringify({
         model,
         temperature: 0.7,
-        max_tokens: 180,
+        max_tokens: maxTokens,
         messages: [
           { role: 'system', content: systemPrompt },
           { role: 'user', content: userPrompt },
@@ -257,12 +258,173 @@ export async function moderateSubmission(input: {
   };
 }
 
+function buildPackingPuzzleGame(params: {
+  title: string;
+  accentColor: string;
+  emoji: string;
+}): string {
+  const safeTitle = params.title.replace(/[<>&"']/g, '');
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>${safeTitle}</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#0c0811;color:#fdf8ee;font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:12px}
+  .hud{display:flex;gap:14px;align-items:center;margin-bottom:10px;font-weight:700;font-size:14px;flex-wrap:wrap;justify-content:center}
+  .badge{background:${params.accentColor};color:#0c0811;padding:4px 10px;border-radius:999px;font-size:12px}
+  .stage{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap;justify-content:center}
+  .bag{background:#1b1227;border:3px solid ${params.accentColor};border-radius:16px;padding:12px}
+  .grid{display:grid;grid-template-columns:repeat(5,54px);grid-template-rows:repeat(4,54px);gap:6px}
+  .cell{width:54px;height:54px;background:#120b1b;border:2px dashed #3d2a56;border-radius:8px;display:grid;place-items:center;font-size:24px;cursor:pointer;transition:transform .1s,border-color .1s}
+  .cell:hover{border-color:${params.accentColor};transform:scale(1.04)}
+  .cell.filled{background:#261938;border-style:solid;border-color:#06d6a0}
+  .tray{background:#1b1227;border:2px solid #3d2a56;border-radius:14px;padding:12px;width:220px}
+  .tray h4{margin:0 0 8px;font-size:13px;color:#ffb703}
+  .item-btn{width:100%;display:flex;align-items:center;justify-content:space-between;background:#261938;color:#fdf8ee;border:2px solid #3d2a56;border-radius:10px;padding:8px 10px;margin-bottom:6px;cursor:pointer;font-weight:600;font-size:13px}
+  .item-btn.active{border-color:#ffb703;background:#35224e}
+  .item-btn:disabled{opacity:.35;cursor:not-allowed}
+  .msg{margin-top:10px;font-size:13px;color:#06d6a0;font-weight:700;min-height:18px}
+  button.reset{margin-top:8px;background:#ef233c;color:#fff;border:2px solid #fdf8ee;border-radius:8px;padding:7px 14px;font-weight:700;cursor:pointer}
+</style>
+</head>
+<body>
+  <div class="hud">
+    <span class="badge">${params.emoji} ${safeTitle}</span>
+    <span id="score">Score: 0</span>
+    <span id="timer">Bus in: 45s</span>
+    <span id="level">Bag #1</span>
+  </div>
+  <div class="stage">
+    <div class="bag">
+      <div class="grid" id="grid"></div>
+    </div>
+    <div class="tray">
+      <h4>Select Item → Click Bag Slot</h4>
+      <div id="items"></div>
+    </div>
+  </div>
+  <div class="msg" id="msg">Pack all required items before the school bus leaves!</div>
+  <button class="reset" id="reset">New Bag</button>
+<script>
+const ITEMS = [
+  { id:'book', name:'Math Book', icon:'📘', pts:20 },
+  { id:'notebook', name:'Notebook', icon:'📓', pts:15 },
+  { id:'pencil', name:'Pencil Case', icon:'✏️', pts:15 },
+  { id:'lunch', name:'Lunch Box', icon:'🍱', pts:25 },
+  { id:'bottle', name:'Water Bottle', icon:'💧', pts:20 },
+  { id:'ruler', name:'Ruler Set', icon:'📏', pts:15 },
+  { id:'calc', name:'Calculator', icon:'🧮', pts:25 },
+  { id:'apple', name:'Snack Apple', icon:'🍎', pts:10 },
+];
+let bag = Array(20).fill(null);
+let queue = [];
+let selectedIdx = 0;
+let score = 0, timeLeft = 45, bagNum = 1, over = false;
+const gridEl = document.getElementById('grid');
+const itemsEl = document.getElementById('items');
+const scoreEl = document.getElementById('score');
+const timerEl = document.getElementById('timer');
+const levelEl = document.getElementById('level');
+const msgEl = document.getElementById('msg');
+
+function nextQueue(){
+  const count = Math.min(8, 4 + bagNum);
+  queue = Array.from({length: count}, () => ({...ITEMS[Math.floor(Math.random()*ITEMS.length)], packed:false}));
+  selectedIdx = 0;
+  bag = Array(20).fill(null);
+  // Add a few blocked/already-packed pockets for puzzle challenge
+  const blockers = Math.min(6, bagNum);
+  for(let i=0;i<blockers;i++){
+    const idx = Math.floor(Math.random()*20);
+    bag[idx] = { icon:'🔒', fixed:true };
+  }
+}
+
+function render(){
+  gridEl.innerHTML = '';
+  bag.forEach((cell, idx) => {
+    const d = document.createElement('button');
+    d.className = 'cell' + (cell ? ' filled' : '');
+    d.textContent = cell ? cell.icon : '';
+    d.onclick = () => placeItem(idx);
+    gridEl.appendChild(d);
+  });
+  itemsEl.innerHTML = '';
+  queue.forEach((it, idx) => {
+    const b = document.createElement('button');
+    b.className = 'item-btn' + (idx === selectedIdx && !it.packed ? ' active' : '');
+    b.disabled = it.packed || over;
+    b.innerHTML = '<span>' + it.icon + ' ' + it.name + '</span><span>+' + it.pts + '</span>';
+    b.onclick = () => { selectedIdx = idx; render(); };
+    itemsEl.appendChild(b);
+  });
+}
+
+function placeItem(cellIdx){
+  if (over || bag[cellIdx]) return;
+  const item = queue[selectedIdx];
+  if (!item || item.packed) return;
+  bag[cellIdx] = { icon: item.icon };
+  item.packed = true;
+  score += item.pts;
+  scoreEl.textContent = 'Score: ' + score;
+  const nextUnpacked = queue.findIndex(x => !x.packed);
+  if (nextUnpacked === -1){
+    score += 50;
+    bagNum += 1;
+    timeLeft = Math.min(60, timeLeft + 10);
+    scoreEl.textContent = 'Score: ' + score;
+    levelEl.textContent = 'Bag #' + bagNum;
+    msgEl.textContent = 'Bag packed! +50 bonus & +10s!';
+    nextQueue();
+  } else {
+    selectedIdx = nextUnpacked;
+    msgEl.textContent = 'Packed ' + item.name + '!';
+  }
+  render();
+}
+
+document.getElementById('reset').onclick = () => {
+  score = 0; timeLeft = 45; bagNum = 1; over = false;
+  scoreEl.textContent = 'Score: 0';
+  levelEl.textContent = 'Bag #1';
+  timerEl.textContent = 'Bus in: 45s';
+  msgEl.textContent = 'Pack all required items before the school bus leaves!';
+  nextQueue(); render();
+};
+
+setInterval(() => {
+  if (over) return;
+  timeLeft -= 1;
+  timerEl.textContent = 'Bus in: ' + timeLeft + 's';
+  if (timeLeft <= 0){
+    over = true;
+    msgEl.textContent = 'School bus left! Final Score: ' + score;
+    render();
+  }
+}, 1000);
+
+nextQueue();
+render();
+</script>
+</body>
+</html>`;
+}
+
 function buildBuiltinHtmlGame(params: {
+  prompt: string;
   title: string;
   category: GameCategory;
   accentColor: string;
   emoji: string;
 }): string {
+  const lower = params.prompt.toLowerCase();
+  if (/pack|bag|backpack|school|luggage|organi|box|inventory|puzzle/.test(lower)) {
+    return buildPackingPuzzleGame(params);
+  }
   const safeTitle = params.title.replace(/[<>&"']/g, '');
   const isSports = params.category === 'sports';
   return `<!doctype html>
@@ -397,8 +559,12 @@ function inferCategoryFromPrompt(prompt: string): {
   if (/soccer|football|tennis|basket|goal|catch|hockey|cricket|ping|ball|sport|golf|baseball/.test(lower)) {
     return { category: 'sports', emoji: '⚽', accentColor: '#06d6a0' };
   }
-  if (/puzzle|match|tetris|sudoku|word|maze|riddle|logic|brain/.test(lower)) {
-    return { category: 'puzzle', emoji: '🧩', accentColor: '#a78bfa' };
+  if (/pack|bag|backpack|school|luggage|organi|puzzle|match|tetris|sudoku|word|maze|riddle|logic|brain/.test(lower)) {
+    return {
+      category: 'puzzle',
+      emoji: /bag|backpack|school/.test(lower) ? '🎒' : '🧩',
+      accentColor: '#a78bfa',
+    };
   }
   if (/race|racing|car|drift|speed|track|rally|bike|formula/.test(lower)) {
     return { category: 'racing', emoji: '🏎️', accentColor: '#ff6b9d' };
@@ -425,23 +591,24 @@ export async function generatePlayableGame(
   const inferred = inferCategoryFromPrompt(cleanPrompt);
 
   const llmRaw = await callOpenAiCompatible(
-    'You are an HTML5 Canvas 2D game generator. Return ONLY valid JSON with keys: title, description (max 150 chars), rules (max 200 chars), category (single lowercase word like action, sports, puzzle, racing, strategy, shooter, rhythm, platformer — create a fitting new 1-word category if needed), thumbnailEmoji (1 emoji), accentColor (hex like #ffb703), htmlCode (complete self-contained single-file <!doctype html> HTML5 Canvas game with keyboard/mouse controls and score).',
-    `Build a fun, fast 2D browser game for this prompt: ${cleanPrompt}`,
+    'You are an HTML5 Canvas/DOM 2D game generator. Return ONLY valid JSON with keys: title, description (max 150 chars), rules (max 200 chars), category (single lowercase word like action, sports, puzzle, racing, strategy, shooter, rhythm, platformer — create a fitting new 1-word category if needed), thumbnailEmoji (1 emoji), accentColor (hex like #ffb703), htmlCode (complete self-contained single-file <!doctype html> playable game tailored specifically to the user prompt, with interactive controls, score, and restart button).',
+    `Build a fun, playable 2D browser game specifically matching this prompt: ${cleanPrompt}`,
+    2800,
   );
 
   if (llmRaw) {
     try {
-      const cleaned = llmRaw
-        .replace(/^```json\s*/i, '')
-        .replace(/^```\s*/i, '')
-        .replace(/```$/i, '')
-        .trim();
+      const start = llmRaw.indexOf('{');
+      const end = llmRaw.lastIndexOf('}');
+      const cleaned =
+        start !== -1 && end > start ? llmRaw.slice(start, end + 1) : llmRaw.trim();
       const parsed = JSON.parse(cleaned) as Partial<GeneratedGameResult>;
       if (
         parsed.title &&
         parsed.description &&
         parsed.htmlCode &&
-        parsed.htmlCode.toLowerCase().includes('<canvas')
+        (parsed.htmlCode.toLowerCase().includes('<canvas') ||
+          parsed.htmlCode.toLowerCase().includes('<script'))
       ) {
         const cleanCat =
           parsed.category
@@ -471,17 +638,23 @@ export async function generatePlayableGame(
 
   const meta = await assistCreatorMetadata(cleanPrompt);
   const htmlCode = buildBuiltinHtmlGame({
+    prompt: cleanPrompt,
     title: meta.title,
     category: inferred.category,
     accentColor: inferred.accentColor,
     emoji: inferred.emoji,
   });
 
+  const isPacking = /pack|bag|backpack|school|luggage|organi|box|inventory/.test(
+    cleanPrompt.toLowerCase(),
+  );
+
   return {
     title: meta.title,
     description: meta.description,
-    rules:
-      inferred.category === 'sports'
+    rules: isPacking
+      ? 'Select each school item from the tray and click an open pocket in your backpack before the school bus timer runs out!'
+      : inferred.category === 'sports'
         ? 'Move with your Mouse or Arrow Left/Right (A/D) to catch every incoming ball before it drops!'
         : 'Move with your Mouse or Arrow Left/Right (A/D) to dodge red hazards and collect green power orbs!',
     category: inferred.category,

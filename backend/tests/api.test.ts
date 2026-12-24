@@ -50,6 +50,11 @@ test('AI commentary and creator assistant return valid outputs', async () => {
   const aiSport = await generatePlayableGame('fast soccer ball catcher');
   assert.equal(aiSport.category, 'sports');
   assert.ok(aiSport.htmlCode.includes('<canvas'));
+
+  const aiPacking = await generatePlayableGame('school bag packaging game');
+  assert.equal(aiPacking.category, 'puzzle');
+  assert.ok(aiPacking.htmlCode.includes('Math Book'));
+  assert.ok(aiPacking.htmlCode.includes('Pencil Case'));
 });
 
 test('API end-to-end: health, guest auth, games feed, publish, and scores', async () => {
