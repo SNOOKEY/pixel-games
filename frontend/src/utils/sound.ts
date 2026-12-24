@@ -25,7 +25,9 @@ class SoundEngine {
     return this.ctx;
   }
 
-  speakCommentary(text: string): string | null {
+  private speechQueueTimer: number | null = null;
+
+  speakCommentary(text: string, eventType = 'default'): string | null {
     if (
       this.muted ||
       !this.voiceEnabled ||
@@ -35,43 +37,109 @@ class SoundEngine {
       return null;
     }
     try {
-      window.speechSynthesis.cancel();
+      this.stopVoice();
       const packs = [
         {
           label: 'Ana-Style',
-          genderHint: 'female',
-          pitch: 1.18,
-          rate: 1.02,
-          keywords: ['aria', 'jenny', 'samantha', 'victoria', 'zira', 'karen', 'female', 'natural'],
+          basePitch: 1.15,
+          baseRate: 1.01,
+          keywords: [
+            'natural',
+            'aria',
+            'jenny',
+            'samantha',
+            'victoria',
+            'karen',
+            'zira',
+            'google us english',
+            'female',
+          ],
         },
         {
           label: 'Weeknd-Style',
-          genderHint: 'male',
-          pitch: 0.88,
-          rate: 0.98,
-          keywords: ['guy', 'daniel', 'alex', 'david', 'mark', 'ryan', 'male', 'natural'],
+          basePitch: 0.9,
+          baseRate: 0.97,
+          keywords: [
+            'natural',
+            'guy',
+            'ryan',
+            'daniel',
+            'alex',
+            'david',
+            'mark',
+            'google uk english male',
+            'male',
+          ],
         },
       ] as const;
 
-      const pack = packs[Math.floor(Math.random() * packs.length)];
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = 'en-US';
-      utterance.rate = pack.rate;
-      utterance.pitch = pack.pitch;
-      utterance.volume = 0.92;
+      // Situation-based pitch & energy adjustments
+      const moodMap: Record<string, { pitchDelta: number; rateDelta: number; pauseMs: number }> = {
+        win: { pitchDelta: 0.14, rateDelta: 0.1, pauseMs: 130 },
+        knockoff: { pitchDelta: 0.13, rateDelta: 0.08, pauseMs: 150 },
+        'big-hit': { pitchDelta: 0.09, rateDelta: 0.08, pauseMs: 120 },
+        'score-player': { pitchDelta: 0.1, rateDelta: 0.07, pauseMs: 120 },
+        rally: { pitchDelta: 0.07, rateDelta: 0.05, pauseMs: 110 },
+        'near-edge': { pitchDelta: 0.06, rateDelta: -0.04, pauseMs: 220 },
+        'score-ai': { pitchDelta: -0.05, rateDelta: -0.02, pauseMs: 160 },
+        loss: { pitchDelta: -0.09, rateDelta: -0.06, pauseMs: 200 },
+      };
+      const mood = moodMap[eventType] ?? { pitchDelta: 0.03, rateDelta: 0.02, pauseMs: 140 };
 
+      const pack = packs[Math.floor(Math.random() * packs.length)];
       const voices = window.speechSynthesis
         .getVoices()
         .filter((v) => v.lang.startsWith('en'));
+
+      // Prefer Natural/Google voices first for human-like delivery
       const matchedVoice =
+        voices.find(
+          (v) =>
+            (v.name.toLowerCase().includes('natural') ||
+              v.name.toLowerCase().includes('google')) &&
+            pack.keywords.some((kw) => v.name.toLowerCase().includes(kw)),
+        ) ??
         voices.find((v) =>
           pack.keywords.some((kw) => v.name.toLowerCase().includes(kw)),
-        ) ?? voices[0];
+        ) ??
+        voices[0];
 
-      if (matchedVoice) {
-        utterance.voice = matchedVoice;
-      }
-      window.speechSynthesis.speak(utterance);
+      // Split into natural phrases for human pauses & pitch variation
+      const rawChunks = text
+        .split(/(?<=[!?—.,])\s+/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const chunks = rawChunks.length > 0 ? rawChunks : [text];
+
+      const speakChunk = (index: number) => {
+        if (index >= chunks.length || this.muted || !this.voiceEnabled) return;
+        const chunk = chunks[index];
+        const isExcited = chunk.includes('!') || index === 0;
+        const utterance = new SpeechSynthesisUtterance(chunk);
+        utterance.lang = 'en-US';
+        utterance.pitch = Math.max(
+          0.65,
+          Math.min(1.5, pack.basePitch + mood.pitchDelta + (isExcited ? 0.06 : -0.03)),
+        );
+        utterance.rate = Math.max(
+          0.8,
+          Math.min(1.28, pack.baseRate + mood.rateDelta + (index === 0 ? 0.03 : 0)),
+        );
+        utterance.volume = 0.94;
+        if (matchedVoice) {
+          utterance.voice = matchedVoice;
+        }
+        utterance.onend = () => {
+          if (index + 1 < chunks.length) {
+            this.speechQueueTimer = window.setTimeout(() => {
+              speakChunk(index + 1);
+            }, mood.pauseMs);
+          }
+        };
+        window.speechSynthesis.speak(utterance);
+      };
+
+      speakChunk(0);
       return pack.label;
     } catch {
       return null;
@@ -79,6 +147,10 @@ class SoundEngine {
   }
 
   stopVoice(): void {
+    if (this.speechQueueTimer !== null && typeof window !== 'undefined') {
+      window.clearTimeout(this.speechQueueTimer);
+      this.speechQueueTimer = null;
+    }
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
     }

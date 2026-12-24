@@ -53,7 +53,7 @@ export const GamePlayView: React.FC<GamePlayViewProps> = ({
       try {
         const res = await api.getCommentary(game.slug, eventType, context);
         setCommentary(res.line);
-        const pack = sound.speakCommentary(res.line);
+        const pack = sound.speakCommentary(res.line, eventType);
         setActiveVoicePack(pack);
       } catch {
         // Ignore transient commentary errors
