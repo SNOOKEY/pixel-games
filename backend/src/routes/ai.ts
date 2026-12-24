@@ -4,6 +4,7 @@ import {
   generateCommentary,
   generatePlayableGame,
   moderateSubmission,
+  refinePlayableGame,
 } from '../services/ai.js';
 
 export function createAiRouter(): Router {
@@ -44,6 +45,21 @@ export function createAiRouter(): Router {
       return;
     }
     const result = await generatePlayableGame(prompt);
+    res.json(result);
+  });
+
+  router.post('/refine-game', async (req, res) => {
+    const { htmlCode, instruction } = req.body as {
+      htmlCode?: string;
+      instruction?: string;
+    };
+    if (!htmlCode || !instruction) {
+      res
+        .status(400)
+        .json({ error: 'htmlCode and instruction are required.' });
+      return;
+    }
+    const result = await refinePlayableGame(htmlCode, instruction);
     res.json(result);
   });
 

@@ -1670,6 +1670,44 @@ select:focus {
   flex: 1;
 }
 
+.studio-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.studio-tabs button {
+  background: var(--bg-2);
+  border: 2px solid var(--border);
+  color: var(--muted);
+  padding: 7px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.studio-tabs button.active {
+  background: var(--gold);
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.studio-preview-box iframe {
+  width: 100%;
+  height: 310px;
+  border: 2px solid var(--gold);
+  border-radius: 12px;
+  background: #0c0811;
+}
+
+.studio-code-editor {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.45;
+  white-space: pre;
+}
+
 .form-row {
   display: flex;
   gap: 10px;

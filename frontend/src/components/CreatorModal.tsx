@@ -44,6 +44,11 @@ export const CreatorModal: React.FC<CreatorModalProps> = ({
   const [thumbnailEmoji, setThumbnailEmoji] = useState('🕹️');
   const [assisting, setAssisting] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [refining, setRefining] = useState(false);
+  const [refinePrompt, setRefinePrompt] = useState('');
+  const [studioTab, setStudioTab] = useState<'details' | 'preview' | 'code'>(
+    'details',
+  );
   const [error, setError] = useState<string | null>(null);
   const [moderationNote, setModerationNote] = useState<string | null>(null);
 
@@ -78,15 +83,36 @@ export const CreatorModal: React.FC<CreatorModalProps> = ({
       setThumbnailEmoji(res.thumbnailEmoji);
       setAccentColor(res.accentColor);
       setHtmlCode(res.htmlCode);
+      setStudioTab('preview');
       setModerationNote(
         res.source === 'llm'
-          ? `AI built a playable ${res.category.toUpperCase()} game (Live LLM)!`
+          ? `AI built a playable ${res.category.toUpperCase()} game (Live LLM)! Test it in Preview or edit in Code.`
           : `Built a playable ${res.category.toUpperCase()} game (${res.message || 'Arcade Engine'}).`,
       );
     } catch (err) {
       setError(err instanceof Error ? err.message : 'AI game generation failed');
     } finally {
       setAssisting(false);
+    }
+  };
+
+  const handleRefineGame = async () => {
+    if (!htmlCode || !refinePrompt.trim()) return;
+    setError(null);
+    setRefining(true);
+    try {
+      const res = await api.refineGame(htmlCode, refinePrompt);
+      setHtmlCode(res.htmlCode);
+      setRefinePrompt('');
+      setModerationNote(
+        res.source === 'llm'
+          ? 'Updated game code with AI!'
+          : res.message || 'You can edit the code directly in the Code tab.',
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Refine failed');
+    } finally {
+      setRefining(false);
     }
   };
 
@@ -243,62 +269,127 @@ export const CreatorModal: React.FC<CreatorModalProps> = ({
         </div>
 
         <form onSubmit={handlePublish} className="creator-form">
-          <div className="form-row">
-            <label className="flex-1">
-              Game Title *
-              <input
-                type="text"
-                placeholder="Neon Asteroid Dodge"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                required
-              />
-            </label>
-            <label style={{ width: '140px' }}>
-              Category
-              <input
-                type="text"
-                list="category-suggestions"
-                value={category}
-                onChange={(e) => setCategory(e.target.value)}
-                placeholder="action, puzzle..."
-              />
-              <datalist id="category-suggestions">
-                <option value="action" />
-                <option value="sports" />
-                <option value="puzzle" />
-                <option value="board" />
-                <option value="racing" />
-                <option value="strategy" />
-                <option value="shooter" />
-                <option value="rhythm" />
-              </datalist>
-            </label>
-          </div>
-
-          {createMode === 'link' && (
-            <label>
-              Game URL / HTML5 Bundle Link *
-              <input
-                type="text"
-                placeholder="https://example.com/my-html5-game"
-                value={playUrl}
-                onChange={(e) => setPlayUrl(e.target.value)}
-                required
-              />
-            </label>
+          {createMode === 'ai' && htmlCode && (
+            <div className="studio-tabs">
+              <button
+                type="button"
+                className={studioTab === 'preview' ? 'active' : ''}
+                onClick={() => setStudioTab('preview')}
+              >
+                ▶ Live Preview
+              </button>
+              <button
+                type="button"
+                className={studioTab === 'code' ? 'active' : ''}
+                onClick={() => setStudioTab('code')}
+              >
+                {'</>'} Edit Code
+              </button>
+              <button
+                type="button"
+                className={studioTab === 'details' ? 'active' : ''}
+                onClick={() => setStudioTab('details')}
+              >
+                📝 Details
+              </button>
+            </div>
           )}
 
-          <label>
-            Short Description *
+          {createMode === 'ai' && htmlCode && studioTab === 'preview' && (
+            <div className="studio-preview-box">
+              <iframe
+                srcDoc={htmlCode}
+                title={title || 'AI Game Preview'}
+                sandbox="allow-scripts"
+              />
+              <div className="ai-assist-row" style={{ marginTop: '8px' }}>
+                <input
+                  type="text"
+                  placeholder="Ask AI to tweak it (e.g. make it faster, add 2x combo)..."
+                  value={refinePrompt}
+                  onChange={(e) => setRefinePrompt(e.target.value)}
+                />
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={handleRefineGame}
+                  disabled={refining || !refinePrompt.trim()}
+                >
+                  {refining ? 'Updating...' : '✨ Refine'}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {createMode === 'ai' && htmlCode && studioTab === 'code' && (
             <textarea
-              rows={2}
-              placeholder="Fast-paced browser arcade game..."
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              required
+              rows={12}
+              className="studio-code-editor"
+              value={htmlCode}
+              onChange={(e) => setHtmlCode(e.target.value)}
             />
-          </label>
+          )}
+
+          {(createMode === 'link' || !htmlCode || studioTab === 'details') && (
+            <>
+              <div className="form-row">
+                <label className="flex-1">
+                  Game Title *
+                  <input
+                    type="text"
+                    placeholder="Neon Asteroid Dodge"
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    required
+                  />
+                </label>
+                <label style={{ width: '140px' }}>
+                  Category
+                  <input
+                    type="text"
+                    list="category-suggestions"
+                    value={category}
+                    onChange={(e) => setCategory(e.target.value)}
+                    placeholder="action, puzzle..."
+                  />
+                  <datalist id="category-suggestions">
+                    <option value="action" />
+                    <option value="sports" />
+                    <option value="puzzle" />
+                    <option value="board" />
+                    <option value="racing" />
+                    <option value="strategy" />
+                    <option value="shooter" />
+                    <option value="rhythm" />
+                  </datalist>
+                </label>
+              </div>
+
+              {createMode === 'link' && (
+                <label>
+                  Game URL / HTML5 Bundle Link *
+                  <input
+                    type="text"
+                    placeholder="https://example.com/my-html5-game"
+                    value={playUrl}
+                    onChange={(e) => setPlayUrl(e.target.value)}
+                    required
+                  />
+                </label>
+              )}
+
+              <label>
+                Short Description *
+                <textarea
+                  rows={2}
+                  placeholder="Fast-paced browser arcade game..."
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  required
+                />
+              </label>
+            </>
+          )}
 
           {moderationNote && (
             <div className="success-banner">✓ {moderationNote}</div>

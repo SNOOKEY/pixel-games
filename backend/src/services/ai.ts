@@ -1472,3 +1472,41 @@ RULES: <1 sentence under 200 chars>
       : undefined,
   };
 }
+
+export async function refinePlayableGame(
+  currentHtml: string,
+  instruction: string,
+): Promise<{ htmlCode: string; source: 'llm' | 'builtin'; message?: string }> {
+  const cleanInst = instruction.trim();
+  if (!cleanInst || !currentHtml.trim()) {
+    return { htmlCode: currentHtml, source: 'builtin' };
+  }
+
+  const llm = await callOpenAiCompatible(
+    'You are an expert 2D HTML5 game developer. Modify the provided single-file HTML5 game according to the user instruction. Return ONLY the complete updated <!doctype html>...</html> code with no markdown fences.',
+    `Instruction: ${cleanInst}\n\nCurrent HTML:\n${currentHtml.slice(0, 12000)}`,
+    4000,
+  );
+
+  if (llm.text) {
+    const cleaned = llm.text
+      .replace(/^```html\s*/i, '')
+      .replace(/^```\s*/i, '')
+      .replace(/```\s*$/i, '')
+      .trim();
+    if (
+      cleaned.toLowerCase().includes('<script') &&
+      cleaned.toLowerCase().includes('</html>')
+    ) {
+      return { htmlCode: cleaned, source: 'llm' };
+    }
+  }
+
+  return {
+    htmlCode: currentHtml,
+    source: 'builtin',
+    message: llm.error
+      ? `Could not refine via LLM (${llm.error}); you can edit the code directly in the Code tab.`
+      : 'Edit the code directly in the Code tab.',
+  };
+}

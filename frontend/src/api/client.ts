@@ -228,6 +228,20 @@ export const api = {
     });
   },
 
+  async refineGame(
+    htmlCode: string,
+    instruction: string,
+  ): Promise<{ htmlCode: string; source: 'llm' | 'builtin'; message?: string }> {
+    return apiFetch<{
+      htmlCode: string;
+      source: 'llm' | 'builtin';
+      message?: string;
+    }>('/api/ai/refine-game', {
+      method: 'POST',
+      body: JSON.stringify({ htmlCode, instruction }),
+    });
+  },
+
   async moderateGame(payload: {
     title: string;
     description: string;
