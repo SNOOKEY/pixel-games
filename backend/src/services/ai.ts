@@ -847,6 +847,112 @@ initWord();
 </html>`;
 }
 
+function buildTypewriterGame(params: {
+  title: string;
+  accentColor: string;
+  emoji: string;
+}): string {
+  const safeTitle = params.title.replace(/[<>&"']/g, '');
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>${safeTitle}</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#0c0811;color:#fdf8ee;font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:14px}
+  .hud{display:flex;gap:14px;align-items:center;margin-bottom:12px;font-weight:700;font-size:14px;flex-wrap:wrap;justify-content:center}
+  .badge{background:${params.accentColor};color:#0c0811;padding:4px 10px;border-radius:999px;font-size:12px}
+  .paper{background:#1b1227;border:3px solid #ffb703;border-radius:16px;padding:22px;text-align:center;max-width:540px;width:96%}
+  .target{font-family:ui-monospace,monospace;font-size:34px;font-weight:900;letter-spacing:4px;margin:10px 0}
+  .done{color:#06d6a0}
+  .rest{color:#fdf8ee}
+  input{width:100%;max-width:340px;background:#0c0811;border:2px solid #ffb703;color:#fdf8ee;border-radius:10px;padding:10px 14px;font-size:18px;text-align:center;font-family:ui-monospace,monospace;outline:none}
+  .msg{margin-top:12px;font-size:13px;color:#06d6a0;font-weight:700;min-height:18px}
+  button{margin-top:10px;background:#ef233c;color:#fff;border:2px solid #fdf8ee;border-radius:8px;padding:7px 14px;font-weight:700;cursor:pointer}
+</style>
+</head>
+<body>
+  <div class="hud">
+    <span class="badge">${params.emoji} ${safeTitle}</span>
+    <span id="score">Score: 0</span>
+    <span id="wpm">Words: 0</span>
+    <span id="timer">Time: 45s</span>
+  </div>
+  <div class="paper">
+    <div class="target" id="target">ARCADE</div>
+    <input id="inp" type="text" placeholder="Type the word here..." autocomplete="off" autofocus />
+    <div class="msg" id="msg">Type as fast as you can before the clock hits 0!</div>
+    <button id="reset">Restart</button>
+  </div>
+<script>
+const WORDS = ['ARCADE','TYPEWRITER','PIXEL','CHAMPION','KEYBOARD','ROCKET','TURBO','NEON','VICTORY','COMBO','SPEED','SHIBUYA','RALLY','CHESS','FLICK'];
+let current = '', score = 0, words = 0, timeLeft = 45, over = false;
+const targetEl = document.getElementById('target');
+const inp = document.getElementById('inp');
+const scoreEl = document.getElementById('score');
+const wpmEl = document.getElementById('wpm');
+const timerEl = document.getElementById('timer');
+const msgEl = document.getElementById('msg');
+
+function pickWord(){
+  current = WORDS[Math.floor(Math.random()*WORDS.length)];
+  inp.value = '';
+  render();
+}
+
+function render(){
+  const typed = inp.value.toUpperCase();
+  let matchLen = 0;
+  while (matchLen < typed.length && matchLen < current.length && typed[matchLen] === current[matchLen]) {
+    matchLen++;
+  }
+  targetEl.innerHTML = '<span class="done">' + current.slice(0, matchLen) + '</span><span class="rest">' + current.slice(matchLen) + '</span>';
+}
+
+inp.addEventListener('input', () => {
+  if (over) return;
+  const val = inp.value.toUpperCase();
+  render();
+  if (val === current){
+    words += 1;
+    score += current.length * 5;
+    scoreEl.textContent = 'Score: ' + score;
+    wpmEl.textContent = 'Words: ' + words;
+    msgEl.textContent = '⚡ Typed ' + current + '!';
+    pickWord();
+  }
+});
+
+document.getElementById('reset').onclick = () => {
+  score = 0; words = 0; timeLeft = 45; over = false;
+  inp.disabled = false;
+  scoreEl.textContent = 'Score: 0';
+  wpmEl.textContent = 'Words: 0';
+  timerEl.textContent = 'Time: 45s';
+  msgEl.textContent = 'Type as fast as you can before the clock hits 0!';
+  pickWord();
+  inp.focus();
+};
+
+setInterval(() => {
+  if (over) return;
+  timeLeft -= 1;
+  timerEl.textContent = 'Time: ' + timeLeft + 's';
+  if (timeLeft <= 0){
+    over = true;
+    inp.disabled = true;
+    msgEl.textContent = '⏰ Time up! Final Score: ' + score + ' (' + words + ' words)';
+  }
+}, 1000);
+
+pickWord();
+</script>
+</body>
+</html>`;
+}
+
 function buildBuiltinHtmlGame(params: {
   prompt: string;
   title: string;
@@ -855,6 +961,9 @@ function buildBuiltinHtmlGame(params: {
   emoji: string;
 }): string {
   const lower = params.prompt.toLowerCase();
+  if (/type|typing|typewriter|keyboard|wpm/.test(lower)) {
+    return buildTypewriterGame(params);
+  }
   if (/spell|word|hangman|guess|vocab|letter/.test(lower)) {
     return buildSpellingBeeGame(params);
   }
@@ -1002,6 +1111,9 @@ function inferCategoryFromPrompt(prompt: string): {
   if (/soccer|football|tennis|basket|goal|catch|hockey|cricket|ping|ball|sport|golf|baseball/.test(lower)) {
     return { category: 'sports', emoji: '⚽', accentColor: '#06d6a0' };
   }
+  if (/type|typing|typewriter|keyboard|wpm/.test(lower)) {
+    return { category: 'puzzle', emoji: '⌨️', accentColor: '#38bdf8' };
+  }
   if (/spell|word|hangman|guess|vocab|letter/.test(lower)) {
     return { category: 'puzzle', emoji: '🐝', accentColor: '#ffb703' };
   }
@@ -1026,6 +1138,9 @@ function inferCategoryFromPrompt(prompt: string): {
   }
   if (/platform|jump|run|runner|climb/.test(lower)) {
     return { category: 'platformer', emoji: '🏃', accentColor: '#fb923c' };
+  }
+  if (/type|typing|typewriter|keyboard|wpm/.test(lower)) {
+    return { category: 'puzzle', emoji: '⌨️', accentColor: '#38bdf8' };
   }
   return { category: 'action', emoji: '⚡', accentColor: '#ffb703' };
 }
@@ -1175,6 +1290,9 @@ RULES: <1 sentence under 200 chars>
     emoji: inferred.emoji,
   });
 
+  const isTypewriter = /type|typing|typewriter|keyboard|wpm/.test(
+    cleanPrompt.toLowerCase(),
+  );
   const isLudo = /ludo|dice|board|snakes|monopoly|token/.test(
     cleanPrompt.toLowerCase(),
   );
@@ -1185,13 +1303,15 @@ RULES: <1 sentence under 200 chars>
   return {
     title: meta.title,
     description: meta.description,
-    rules: isLudo
-      ? 'Click Roll Dice to race your red token to square 27! Roll a 6 for a bonus roll, and land on AI to send it back to Start.'
-      : isPacking
-        ? 'Select each school item from the tray and click an open pocket in your backpack before the school bus timer runs out!'
-        : inferred.category === 'sports'
-          ? 'Move with your Mouse or Arrow Left/Right (A/D) to catch every incoming ball before it drops!'
-          : 'Move with your Mouse or Arrow Left/Right (A/D) to dodge red hazards and collect green power orbs!',
+    rules: isTypewriter
+      ? 'Type each displayed word as fast as you can on your keyboard before the 45-second timer runs out!'
+      : isLudo
+        ? 'Click Roll Dice to race your red token to square 27! Roll a 6 for a bonus roll, and land on AI to send it back to Start.'
+        : isPacking
+          ? 'Select each school item from the tray and click an open pocket in your backpack before the school bus timer runs out!'
+          : inferred.category === 'sports'
+            ? 'Move with your Mouse or Arrow Left/Right (A/D) to catch every incoming ball before it drops!'
+            : 'Move with your Mouse or Arrow Left/Right (A/D) to score points and beat the high score!',
     category: isLudo ? 'board' : inferred.category,
     thumbnailEmoji: isLudo ? '🎲' : inferred.emoji,
     accentColor: inferred.accentColor,
