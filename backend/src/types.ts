@@ -1,0 +1,60 @@
+export type UserRole = 'player' | 'creator' | 'guest';
+
+export interface User {
+  id: string;
+  email: string | null;
+  username: string;
+  role: UserRole;
+  passwordHash?: string;
+  createdAt: string;
+}
+
+export interface PublicUser {
+  id: string;
+  email: string | null;
+  username: string;
+  role: UserRole;
+  createdAt: string;
+}
+
+export type GameSourceType = 'builtin' | 'external';
+
+export interface Game {
+  id: string;
+  slug: string;
+  title: string;
+  description: string;
+  rules: string;
+  sourceType: GameSourceType;
+  playUrl: string | null;
+  accentColor: string;
+  thumbnailEmoji: string;
+  creatorId: string;
+  creatorName: string;
+  moderationStatus: 'approved' | 'flagged';
+  playsCount: number;
+  createdAt: string;
+}
+
+export interface ScoreEntry {
+  id: string;
+  gameId: string;
+  userId: string;
+  username: string;
+  score: number;
+  difficulty: 'easy' | 'medium' | 'hard';
+  outcome: 'win' | 'loss' | 'draw';
+  createdAt: string;
+}
+
+export interface ModerationResult {
+  approved: boolean;
+  reason: string;
+  flags: string[];
+}
+
+export interface CreatorAssistResult {
+  title: string;
+  description: string;
+  rules: string;
+}

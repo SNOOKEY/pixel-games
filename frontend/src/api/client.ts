@@ -1,0 +1,176 @@
+import {
+  CreatorAssistResult,
+  Difficulty,
+  Game,
+  ModerationResult,
+  ScoreEntry,
+  User,
+} from '../types';
+
+const API_BASE = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') ?? '';
+
+const TOKEN_KEY = 'pixel_games_token';
+const USER_KEY = 'pixel_games_user';
+
+export function getStoredAuth(): { token: string | null; user: User | null } {
+  const token = localStorage.getItem(TOKEN_KEY);
+  const rawUser = localStorage.getItem(USER_KEY);
+  if (!token || !rawUser) return { token: null, user: null };
+  try {
+    return { token, user: JSON.parse(rawUser) as User };
+  } catch {
+    return { token: null, user: null };
+  }
+}
+
+export function setStoredAuth(token: string, user: User): void {
+  localStorage.setItem(TOKEN_KEY, token);
+  localStorage.setItem(USER_KEY, JSON.stringify(user));
+}
+
+export function clearStoredAuth(): void {
+  localStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem(USER_KEY);
+}
+
+async function apiFetch<T>(
+  path: string,
+  options: RequestInit = {},
+): Promise<T> {
+  const { token } = getStoredAuth();
+  const headers = new Headers(options.headers);
+  if (!headers.has('Content-Type') && options.body) {
+    headers.set('Content-Type', 'application/json');
+  }
+  if (token) {
+    headers.set('Authorization', `Bearer ${token}`);
+  }
+
+  const res = await fetch(`${API_BASE}${path}`, {
+    ...options,
+    headers,
+  });
+
+  const data = (await res.json().catch(() => ({}))) as T & { error?: string };
+  if (!res.ok) {
+    throw new Error(data.error || `Request failed (${res.status})`);
+  }
+  return data;
+}
+
+export const api = {
+  async login(email: string, password: string): Promise<{ user: User; token: string }> {
+    const res = await apiFetch<{ user: User; token: string }>('/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ email, password }),
+    });
+    setStoredAuth(res.token, res.user);
+    return res;
+  },
+
+  async register(
+    email: string,
+    password: string,
+    username: string,
+    role: 'player' | 'creator' = 'player',
+  ): Promise<{ user: User; token: string }> {
+    const res = await apiFetch<{ user: User; token: string }>('/api/auth/register', {
+      method: 'POST',
+      body: JSON.stringify({ email, password, username, role }),
+    });
+    setStoredAuth(res.token, res.user);
+    return res;
+  },
+
+  async guest(username?: string): Promise<{ user: User; token: string }> {
+    const res = await apiFetch<{ user: User; token: string }>('/api/auth/guest', {
+      method: 'POST',
+      body: JSON.stringify({ username }),
+    });
+    setStoredAuth(res.token, res.user);
+    return res;
+  },
+
+  async listGames(): Promise<Game[]> {
+    const res = await apiFetch<{ games: Game[] }>('/api/games');
+    return res.games;
+  },
+
+  async recordPlay(gameIdOrSlug: string): Promise<void> {
+    await apiFetch(`/api/games/${encodeURIComponent(gameIdOrSlug)}/play`, {
+      method: 'POST',
+    }).catch(() => undefined);
+  },
+
+  async publishGame(payload: {
+    title: string;
+    description: string;
+    rules: string;
+    playUrl: string;
+    accentColor: string;
+    thumbnailEmoji: string;
+  }): Promise<{ game: Game; moderation: ModerationResult }> {
+    return apiFetch<{ game: Game; moderation: ModerationResult }>('/api/games', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async getLeaderboard(gameIdOrSlug: string): Promise<ScoreEntry[]> {
+    const res = await apiFetch<{ scores: ScoreEntry[] }>(
+      `/api/scores/${encodeURIComponent(gameIdOrSlug)}`,
+    );
+    return res.scores;
+  },
+
+  async submitScore(
+    gameIdOrSlug: string,
+    payload: {
+      score: number;
+      difficulty: Difficulty;
+      outcome: 'win' | 'loss' | 'draw';
+      username?: string;
+    },
+  ): Promise<{ entry: ScoreEntry; leaderboard: ScoreEntry[] }> {
+    return apiFetch<{ entry: ScoreEntry; leaderboard: ScoreEntry[] }>(
+      `/api/scores/${encodeURIComponent(gameIdOrSlug)}`,
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      },
+    );
+  },
+
+  async getCommentary(
+    gameSlug: string,
+    eventType: string,
+    context?: string,
+  ): Promise<{ line: string }> {
+    return apiFetch<{ line: string }>('/api/ai/commentary', {
+      method: 'POST',
+      body: JSON.stringify({ gameSlug, eventType, context }),
+    });
+  },
+
+  async creatorAssist(
+    idea: string,
+    preferredTitle?: string,
+  ): Promise<CreatorAssistResult> {
+    return apiFetch<CreatorAssistResult>('/api/ai/creator-assist', {
+      method: 'POST',
+      body: JSON.stringify({ idea, preferredTitle }),
+    });
+  },
+
+  async moderateGame(payload: {
+    title: string;
+    description: string;
+    rules: string;
+    playUrl: string;
+  }): Promise<ModerationResult> {
+    return apiFetch<ModerationResult>('/api/ai/moderate', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+};

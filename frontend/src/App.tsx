@@ -1,0 +1,193 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { api, clearStoredAuth, getStoredAuth } from './api/client';
+import { AuthScreen } from './components/AuthScreen';
+import { CreatorModal } from './components/CreatorModal';
+import { GamePlayView } from './components/GamePlayView';
+import { Game, ScoreEntry, User } from './types';
+
+export const App: React.FC = () => {
+  const [user, setUser] = useState<User | null>(() => getStoredAuth().user);
+  const [games, setGames] = useState<Game[]>([]);
+  const [topScoresByGame, setTopScoresByGame] = useState<
+    Record<string, ScoreEntry[]>
+  >({});
+  const [activeGame, setActiveGame] = useState<Game | null>(null);
+  const [creatorOpen, setCreatorOpen] = useState(false);
+  const [loadingFeed, setLoadingFeed] = useState(false);
+
+  const loadFeed = useCallback(async () => {
+    setLoadingFeed(true);
+    try {
+      const list = await api.listGames();
+      setGames(list);
+      const entries = await Promise.all(
+        list.map(async (g) => {
+          try {
+            const scores = await api.getLeaderboard(g.id);
+            return [g.id, scores.slice(0, 3)] as const;
+          } catch {
+            return [g.id, [] as ScoreEntry[]] as const;
+          }
+        }),
+      );
+      setTopScoresByGame(Object.fromEntries(entries));
+    } catch (err) {
+      console.error('Failed to load feed:', err);
+    } finally {
+      setLoadingFeed(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (user) {
+      void loadFeed();
+    }
+  }, [user, loadFeed]);
+
+  const handleSignOut = () => {
+    clearStoredAuth();
+    setUser(null);
+    setActiveGame(null);
+  };
+
+  const handleGamePublished = (game: Game) => {
+    setGames((prev) => [...prev, game]);
+    setTopScoresByGame((prev) => ({ ...prev, [game.id]: [] }));
+  };
+
+  if (!user) {
+    return <AuthScreen onAuthenticated={(u) => setUser(u)} />;
+  }
+
+  return (
+    <div className="app-shell">
+      <header className="topbar">
+        <div
+          className="topbar-brand"
+          role="button"
+          tabIndex={0}
+          onClick={() => setActiveGame(null)}
+          onKeyDown={(e) => e.key === 'Enter' && setActiveGame(null)}
+        >
+          <span className="brand-dot" />
+          <strong>PIXEL GAMES</strong>
+        </div>
+
+        <div className="topbar-user">
+          <span className="user-pill">
+            {user.username} <small>({user.role})</small>
+          </span>
+          <button
+            type="button"
+            className="btn-secondary"
+            onClick={handleSignOut}
+          >
+            Sign Out
+          </button>
+        </div>
+      </header>
+
+      <main className="main-content">
+        {activeGame ? (
+          <GamePlayView
+            game={activeGame}
+            user={user}
+            onBack={() => {
+              setActiveGame(null);
+              void loadFeed();
+            }}
+          />
+        ) : (
+          <section className="feed-section">
+            <div className="feed-hero">
+              <div>
+                <h1>Instant 2D Arcade Feed</h1>
+                <p>
+                  Jump into Pen Fight or Table Tennis against smart AI, or play
+                  community-published browser games.
+                </p>
+              </div>
+            </div>
+
+            {loadingFeed && games.length === 0 ? (
+              <p className="empty-note">Loading arcade feed...</p>
+            ) : (
+              <div className="games-grid">
+                {games.map((game) => {
+                  const topScores = topScoresByGame[game.id] ?? [];
+                  return (
+                    <article
+                      key={game.id}
+                      className="game-card"
+                      style={{
+                        borderTopColor: game.accentColor,
+                      }}
+                    >
+                      <div className="game-card-top">
+                        <span className="game-emoji">
+                          {game.thumbnailEmoji}
+                        </span>
+                        <div>
+                          <h3>{game.title}</h3>
+                          <span className="creator-tag">
+                            by {game.creatorName} • {game.playsCount} plays
+                          </span>
+                        </div>
+                      </div>
+
+                      <p className="game-desc">{game.description}</p>
+
+                      <div className="mini-leaderboard">
+                        <div className="mini-lb-title">🏆 High Scores</div>
+                        {topScores.length === 0 ? (
+                          <span className="mini-lb-empty">
+                            No scores yet — claim #1!
+                          </span>
+                        ) : (
+                          <ul>
+                            {topScores.map((s, idx) => (
+                              <li key={s.id}>
+                                <span>
+                                  #{idx + 1} {s.username}
+                                </span>
+                                <strong>{s.score}</strong>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
+
+                      <button
+                        type="button"
+                        className="btn-primary play-btn"
+                        onClick={() => setActiveGame(game)}
+                      >
+                        Play Now ▶
+                      </button>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        )}
+      </main>
+
+      {/* Persistent Bottom-Left Creator Mode Button */}
+      <button
+        type="button"
+        className="floating-creator-btn"
+        onClick={() => setCreatorOpen(true)}
+      >
+        <span>+ Post Game</span>
+        <small>Switch to Creator</small>
+      </button>
+
+      <CreatorModal
+        isOpen={creatorOpen}
+        onClose={() => setCreatorOpen(false)}
+        onPublished={handleGamePublished}
+      />
+    </div>
+  );
+};
