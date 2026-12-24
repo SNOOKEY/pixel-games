@@ -124,6 +124,25 @@ class SoundEngine {
       osc.stop(now + 0.24);
     });
   }
+
+  playLoss(): void {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const notes = [349.23, 311.13, 277.18, 220.0];
+    notes.forEach((freq, idx) => {
+      const now = ctx.currentTime + idx * 0.11;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.12, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.26);
+    });
+  }
 }
 
 export const sound = new SoundEngine();

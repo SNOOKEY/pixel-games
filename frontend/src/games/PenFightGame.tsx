@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { MatchResultOverlay } from '../components/MatchResultOverlay';
 import { Difficulty } from '../types';
 import { sound } from '../utils/sound';
 import {
@@ -36,6 +37,10 @@ export const PenFightGame: React.FC<PenFightGameProps> = ({
   const [aiRounds, setAiRounds] = useState(0);
   const [turn, setTurn] = useState<'player' | 'ai' | 'moving' | 'round-over' | 'match-over'>('player');
   const [statusText, setStatusText] = useState('Your turn! Drag back from your blue pen & release.');
+  const [matchResult, setMatchResult] = useState<{
+    outcome: 'win' | 'loss';
+    score: number;
+  } | null>(null);
 
   const pensRef = useRef<[PenState, PenState]>(createInitialPens());
   const turnRef = useRef<'player' | 'ai' | 'moving' | 'round-over' | 'match-over'>('player');
@@ -68,6 +73,7 @@ export const PenFightGame: React.FC<PenFightGameProps> = ({
     scoresRef.current = { player: 0, ai: 0, hits: 0 };
     setPlayerRounds(0);
     setAiRounds(0);
+    setMatchResult(null);
     resetRound('player');
   };
 
@@ -209,20 +215,22 @@ export const PenFightGame: React.FC<PenFightGameProps> = ({
               onCommentary('win');
               const diffBonus =
                 difficulty === 'hard' ? 150 : difficulty === 'medium' ? 80 : 30;
-              const finalScore =
+              const finalScore = Math.max(
+                50,
                 scoresRef.current.player * 100 +
-                scoresRef.current.hits * 10 +
-                diffBonus -
-                scoresRef.current.ai * 25;
-              onMatchEnd(Math.max(50, finalScore), 'win', difficulty);
+                  scoresRef.current.hits * 10 +
+                  diffBonus -
+                  scoresRef.current.ai * 25,
+              );
+              setMatchResult({ outcome: 'win', score: finalScore });
+              onMatchEnd(finalScore, 'win', difficulty);
             } else {
+              sound.playLoss();
               setStatusText('AI wins the match! Click Rematch to try again.');
               onCommentary('loss');
-              onMatchEnd(
-                Math.max(10, scoresRef.current.player * 40),
-                'loss',
-                difficulty,
-              );
+              const lossScore = Math.max(10, scoresRef.current.player * 40);
+              setMatchResult({ outcome: 'loss', score: lossScore });
+              onMatchEnd(lossScore, 'loss', difficulty);
             }
           } else {
             turnRef.current = 'round-over';
@@ -438,15 +446,25 @@ export const PenFightGame: React.FC<PenFightGameProps> = ({
 
       <p className="game-status-banner">{statusText}</p>
 
-      <canvas
-        ref={canvasRef}
-        width={DESK_WIDTH}
-        height={DESK_HEIGHT}
-        className="game-canvas"
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerUp}
-      />
+      <div className="canvas-wrapper">
+        <canvas
+          ref={canvasRef}
+          width={DESK_WIDTH}
+          height={DESK_HEIGHT}
+          className="game-canvas"
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUp}
+        />
+        <MatchResultOverlay
+          outcome={matchResult?.outcome ?? null}
+          score={matchResult?.score ?? 0}
+          difficulty={difficulty}
+          playerScoreLabel={`${playerRounds}`}
+          aiScoreLabel={`${aiRounds}`}
+          onRematch={resetMatch}
+        />
+      </div>
     </div>
   );
 };

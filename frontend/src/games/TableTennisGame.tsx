@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { MatchResultOverlay } from '../components/MatchResultOverlay';
 import { Difficulty } from '../types';
 import { sound } from '../utils/sound';
 import {
@@ -41,6 +42,10 @@ export const TableTennisGame: React.FC<TableTennisGameProps> = ({
 
   const [scores, setScores] = useState({ player: 0, ai: 0 });
   const [winner, setWinner] = useState<'player' | 'ai' | null>(null);
+  const [matchResult, setMatchResult] = useState<{
+    outcome: 'win' | 'loss';
+    score: number;
+  } | null>(null);
   const reportedMatchRef = useRef(false);
 
   const resetMatch = () => {
@@ -48,6 +53,7 @@ export const TableTennisGame: React.FC<TableTennisGameProps> = ({
     reportedMatchRef.current = false;
     setScores({ player: 0, ai: 0 });
     setWinner(null);
+    setMatchResult(null);
   };
 
   useEffect(() => {
@@ -117,18 +123,18 @@ export const TableTennisGame: React.FC<TableTennisGameProps> = ({
                 : difficultyRef.current === 'medium'
                   ? 120
                   : 50;
-            const total =
-              state.playerScore * 90 +
-              diffBonus -
-              state.aiScore * 20;
-            onMatchEnd(Math.max(80, total), 'win', difficultyRef.current);
-          } else {
-            onCommentary('loss');
-            onMatchEnd(
-              Math.max(20, state.playerScore * 45),
-              'loss',
-              difficultyRef.current,
+            const total = Math.max(
+              80,
+              state.playerScore * 90 + diffBonus - state.aiScore * 20,
             );
+            setMatchResult({ outcome: 'win', score: total });
+            onMatchEnd(total, 'win', difficultyRef.current);
+          } else {
+            sound.playLoss();
+            onCommentary('loss');
+            const lossScore = Math.max(20, state.playerScore * 45);
+            setMatchResult({ outcome: 'loss', score: lossScore });
+            onMatchEnd(lossScore, 'loss', difficultyRef.current);
           }
         } else {
           onCommentary(
@@ -263,13 +269,23 @@ export const TableTennisGame: React.FC<TableTennisGameProps> = ({
           : 'Move your Mouse or use Arrow Up / Down (W / S) to control your paddle.'}
       </p>
 
-      <canvas
-        ref={canvasRef}
-        width={TT_WIDTH}
-        height={TT_HEIGHT}
-        className="game-canvas"
-        onMouseMove={handleMouseMove}
-      />
+      <div className="canvas-wrapper">
+        <canvas
+          ref={canvasRef}
+          width={TT_WIDTH}
+          height={TT_HEIGHT}
+          className="game-canvas"
+          onMouseMove={handleMouseMove}
+        />
+        <MatchResultOverlay
+          outcome={matchResult?.outcome ?? null}
+          score={matchResult?.score ?? 0}
+          difficulty={difficulty}
+          playerScoreLabel={`${scores.player}`}
+          aiScoreLabel={`${scores.ai}`}
+          onRematch={resetMatch}
+        />
+      </div>
     </div>
   );
 };
