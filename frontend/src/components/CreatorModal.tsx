@@ -56,7 +56,9 @@ export const CreatorModal: React.FC<CreatorModalProps> = ({
       setAccentColor(res.accentColor);
       setHtmlCode(res.htmlCode);
       setModerationNote(
-        `AI built a playable ${res.category.toUpperCase()} game (${res.source === 'llm' ? 'Live LLM' : 'Arcade Engine'})!`,
+        res.source === 'llm'
+          ? `AI built a playable ${res.category.toUpperCase()} game (Live LLM)!`
+          : `Built a playable ${res.category.toUpperCase()} game (${res.message || 'Arcade Engine'}).`,
       );
     } catch (err) {
       setError(err instanceof Error ? err.message : 'AI game generation failed');

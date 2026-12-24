@@ -102,13 +102,14 @@ async function callOpenAiCompatible(
   systemPrompt: string,
   userPrompt: string,
   maxTokens = 180,
-): Promise<string | null> {
+): Promise<{ text: string | null; error?: string }> {
   const apiKey = process.env.AI_API_KEY?.trim();
-  if (!apiKey) return null;
+  if (!apiKey) return { text: null, error: 'AI_API_KEY not configured' };
 
   const model = process.env.AI_MODEL?.trim() || 'gpt-4o-mini';
-  const baseUrl =
-    process.env.AI_BASE_URL?.trim() || 'https://api.openai.com/v1';
+  const baseUrl = (
+    process.env.AI_BASE_URL?.trim() || 'https://api.openai.com/v1'
+  ).replace(/\/$/, '');
 
   try {
     const res = await fetch(`${baseUrl}/chat/completions`, {
@@ -127,13 +128,23 @@ async function callOpenAiCompatible(
         ],
       }),
     });
-    if (!res.ok) return null;
+    if (!res.ok) {
+      const errBody = await res.text().catch(() => '');
+      console.warn(`[ai] LLM HTTP ${res.status}: ${errBody.slice(0, 200)}`);
+      return { text: null, error: `LLM HTTP ${res.status}` };
+    }
     const json = (await res.json()) as {
       choices?: Array<{ message?: { content?: string } }>;
     };
-    return json.choices?.[0]?.message?.content?.trim() ?? null;
-  } catch {
-    return null;
+    const content = json.choices?.[0]?.message?.content?.trim() ?? null;
+    if (!content) {
+      return { text: null, error: 'LLM returned empty content' };
+    }
+    return { text: content };
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Network error';
+    console.warn('[ai] LLM request failed:', msg);
+    return { text: null, error: msg };
   }
 }
 
@@ -142,12 +153,12 @@ export async function generateCommentary(
   eventType: string,
   context?: string,
 ): Promise<{ line: string; source: 'llm' | 'builtin' }> {
-  const llmText = await callOpenAiCompatible(
+  const llm = await callOpenAiCompatible(
     'You are an electrifying, catchy, hooky English esports arcade caster. Reply with ONE punchy, memorable one-liner (max 14 words) that sounds great spoken aloud.',
     `Game: ${gameSlug}. Event: ${eventType}. Details: ${context ?? 'none'}.`,
   );
-  if (llmText) {
-    return { line: llmText.replace(/^"|"$/g, ''), source: 'llm' };
+  if (llm.text) {
+    return { line: llm.text.replace(/^"|"$/g, ''), source: 'llm' };
   }
 
   const key = `${gameSlug}:${eventType}`;
@@ -163,14 +174,14 @@ export async function assistCreatorMetadata(
   preferredTitle?: string,
 ): Promise<CreatorAssistResult> {
   const cleanIdea = idea.trim() || 'Fast-paced 2D browser arcade challenge';
-  const llmText = await callOpenAiCompatible(
+  const llm = await callOpenAiCompatible(
     'You help indie game creators write arcade game metadata. Return strict JSON with keys: title, description (max 160 chars), rules (max 220 chars).',
     `Game idea: ${cleanIdea}. Preferred title: ${preferredTitle ?? 'none'}.`,
   );
 
-  if (llmText) {
+  if (llm.text) {
     try {
-      const parsed = JSON.parse(llmText) as Partial<CreatorAssistResult>;
+      const parsed = JSON.parse(llm.text) as Partial<CreatorAssistResult>;
       if (parsed.title && parsed.description && parsed.rules) {
         return {
           title: parsed.title.slice(0, 60),
@@ -251,8 +262,8 @@ export async function moderateSubmission(input: {
     `Title: ${input.title}\nDescription: ${input.description}\nRules: ${input.rules}\nURL: ${input.playUrl ?? 'none'}`,
   );
 
-  if (llmCheck && llmCheck.toUpperCase().startsWith('REJECT:')) {
-    const reason = llmCheck.slice(7).trim() || 'Flagged by AI moderator.';
+  if (llmCheck.text && llmCheck.text.toUpperCase().startsWith('REJECT:')) {
+    const reason = llmCheck.text.slice(7).trim() || 'Flagged by AI moderator.';
     return { approved: false, reason, flags: [reason] };
   }
 
@@ -419,6 +430,137 @@ render();
 </html>`;
 }
 
+function buildLudoBoardGame(params: {
+  title: string;
+  accentColor: string;
+  emoji: string;
+}): string {
+  const safeTitle = params.title.replace(/[<>&"']/g, '');
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>${safeTitle}</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#0c0811;color:#fdf8ee;font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:12px}
+  .hud{display:flex;gap:14px;align-items:center;margin-bottom:10px;font-weight:700;font-size:14px;flex-wrap:wrap;justify-content:center}
+  .badge{background:${params.accentColor};color:#0c0811;padding:4px 10px;border-radius:999px;font-size:12px}
+  .board{display:grid;grid-template-columns:repeat(7,46px);grid-template-rows:repeat(4,46px);gap:6px;background:#1b1227;border:3px solid #ffb703;border-radius:16px;padding:12px}
+  .tile{width:46px;height:46px;border-radius:10px;background:#261938;border:2px solid #3d2a56;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;position:relative}
+  .tile.safe{border-color:#06d6a0;background:#122925}
+  .tile.home{border-color:#ffb703;background:#3a2809}
+  .tok{font-size:20px;line-height:1}
+  .controls{display:flex;gap:12px;align-items:center;margin-top:12px}
+  button{background:#ef233c;color:#fff;border:2px solid #fdf8ee;border-radius:10px;padding:9px 18px;font-weight:800;cursor:pointer;font-size:14px}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  .msg{margin-top:10px;font-size:13px;color:#06d6a0;font-weight:700;min-height:18px;text-align:center}
+</style>
+</head>
+<body>
+  <div class="hud">
+    <span class="badge">${params.emoji} ${safeTitle}</span>
+    <span id="posP">You (🔴): 0/27</span>
+    <span id="posA">AI (🔵): 0/27</span>
+    <span id="dice">Dice: -</span>
+  </div>
+  <div class="board" id="board"></div>
+  <div class="controls">
+    <button id="rollBtn">🎲 Roll Dice</button>
+    <button id="resetBtn" style="background:#261938">Reset</button>
+  </div>
+  <div class="msg" id="msg">Roll the dice! Reach square 27 first. Land on AI to send it back!</div>
+<script>
+const TOTAL = 27;
+const SAFE = new Set([0, 6, 13, 20, 27]);
+let p = 0, a = 0, turn = 'p', over = false;
+const boardEl = document.getElementById('board');
+const rollBtn = document.getElementById('rollBtn');
+const msgEl = document.getElementById('msg');
+const diceEl = document.getElementById('dice');
+
+function render(){
+  boardEl.innerHTML = '';
+  for(let i=0;i<=TOTAL;i++){
+    const t = document.createElement('div');
+    t.className = 'tile' + (i===TOTAL ? ' home' : SAFE.has(i) ? ' safe' : '');
+    let html = '';
+    if(p===i && a===i) html = '<span class="tok">🔴🔵</span>';
+    else if(p===i) html = '<span class="tok">🔴</span>';
+    else if(a===i) html = '<span class="tok">🔵</span>';
+    else html = i===TOTAL ? '👑' : (SAFE.has(i) ? '★' : String(i));
+    t.innerHTML = html;
+    boardEl.appendChild(t);
+  }
+  document.getElementById('posP').textContent = 'You (🔴): ' + p + '/' + TOTAL;
+  document.getElementById('posA').textContent = 'AI (🔵): ' + a + '/' + TOTAL;
+  rollBtn.disabled = turn !== 'p' || over;
+}
+
+function stepTurn(who){
+  if (over) return;
+  const roll = 1 + Math.floor(Math.random()*6);
+  diceEl.textContent = 'Dice: ' + roll;
+  if (who === 'p'){
+    if (p + roll <= TOTAL) p += roll;
+    if (p === a && !SAFE.has(p) && p > 0){
+      a = 0;
+      msgEl.textContent = 'You rolled ' + roll + ' and knocked AI back to Start!';
+    } else {
+      msgEl.textContent = 'You rolled ' + roll + '!';
+    }
+    if (p === TOTAL){
+      over = true;
+      msgEl.textContent = '🏆 YOU WIN LUDO! Reached the Crown!';
+      render();
+      return;
+    }
+    if (roll === 6){
+      msgEl.textContent += ' Rolled 6 — Bonus Roll!';
+      render();
+      return;
+    }
+    turn = 'a';
+    render();
+    setTimeout(() => stepTurn('a'), 650);
+  } else {
+    if (a + roll <= TOTAL) a += roll;
+    if (a === p && !SAFE.has(a) && a > 0){
+      p = 0;
+      msgEl.textContent = 'AI rolled ' + roll + ' and knocked you back to Start!';
+    } else {
+      msgEl.textContent = 'AI rolled ' + roll + '.';
+    }
+    if (a === TOTAL){
+      over = true;
+      msgEl.textContent = '💥 AI Wins Ludo! Click Reset for a rematch.';
+      render();
+      return;
+    }
+    if (roll === 6){
+      render();
+      setTimeout(() => stepTurn('a'), 650);
+      return;
+    }
+    turn = 'p';
+    render();
+  }
+}
+
+rollBtn.onclick = () => stepTurn('p');
+document.getElementById('resetBtn').onclick = () => {
+  p = 0; a = 0; turn = 'p'; over = false;
+  diceEl.textContent = 'Dice: -';
+  msgEl.textContent = 'Roll the dice! Reach square 27 first!';
+  render();
+};
+render();
+</script>
+</body>
+</html>`;
+}
+
 function buildBuiltinHtmlGame(params: {
   prompt: string;
   title: string;
@@ -427,6 +569,9 @@ function buildBuiltinHtmlGame(params: {
   emoji: string;
 }): string {
   const lower = params.prompt.toLowerCase();
+  if (/ludo|dice|board|snakes|monopoly|token/.test(lower)) {
+    return buildLudoBoardGame(params);
+  }
   if (/pack|bag|backpack|school|luggage|organi|box|inventory|puzzle/.test(lower)) {
     return buildPackingPuzzleGame(params);
   }
@@ -614,18 +759,21 @@ export async function generatePlayableGame(
 
   const inferred = inferCategoryFromPrompt(cleanPrompt);
 
-  const llmRaw = await callOpenAiCompatible(
+  const llm = await callOpenAiCompatible(
     'You are a 2D arcade game builder for Pixel Games (like Pen Fight, Table Tennis, and Chess). Return ONLY valid JSON with keys: title, description (max 150 chars), rules (max 200 chars), category (single lowercase word like action, sports, puzzle, racing, strategy, shooter, rhythm, platformer — create a fitting 1-word category if needed), thumbnailEmoji (1 emoji), accentColor (hex like #ffb703), htmlCode (complete self-contained single-file <!doctype html> 2D playable game styled in dark lacquer #0c0811, gold #ffb703 borders, crimson #ef233c buttons, jade #06d6a0 highlights, top HUD scoreboard, status banner, interactive controls, and Reset Match button).',
     `Build a polished, immediately playable 2D browser game matching this prompt: ${cleanPrompt}`,
     3500,
   );
 
-  if (llmRaw) {
+  let fallbackReason = llm.error;
+  if (llm.text) {
     try {
-      const start = llmRaw.indexOf('{');
-      const end = llmRaw.lastIndexOf('}');
+      const start = llm.text.indexOf('{');
+      const end = llm.text.lastIndexOf('}');
       const cleaned =
-        start !== -1 && end > start ? llmRaw.slice(start, end + 1) : llmRaw.trim();
+        start !== -1 && end > start
+          ? llm.text.slice(start, end + 1)
+          : llm.text.trim();
       const parsed = JSON.parse(cleaned) as Partial<GeneratedGameResult>;
       if (
         parsed.title &&
@@ -655,8 +803,9 @@ export async function generatePlayableGame(
           source: 'llm',
         };
       }
+      fallbackReason = 'LLM JSON missing playable htmlCode';
     } catch {
-      // Fall back to deterministic playable game generator
+      fallbackReason = 'LLM output was not valid JSON';
     }
   }
 
@@ -669,6 +818,9 @@ export async function generatePlayableGame(
     emoji: inferred.emoji,
   });
 
+  const isLudo = /ludo|dice|board|snakes|monopoly|token/.test(
+    cleanPrompt.toLowerCase(),
+  );
   const isPacking = /pack|bag|backpack|school|luggage|organi|box|inventory/.test(
     cleanPrompt.toLowerCase(),
   );
@@ -676,15 +828,20 @@ export async function generatePlayableGame(
   return {
     title: meta.title,
     description: meta.description,
-    rules: isPacking
-      ? 'Select each school item from the tray and click an open pocket in your backpack before the school bus timer runs out!'
-      : inferred.category === 'sports'
-        ? 'Move with your Mouse or Arrow Left/Right (A/D) to catch every incoming ball before it drops!'
-        : 'Move with your Mouse or Arrow Left/Right (A/D) to dodge red hazards and collect green power orbs!',
-    category: inferred.category,
-    thumbnailEmoji: inferred.emoji,
+    rules: isLudo
+      ? 'Click Roll Dice to race your red token to square 27! Roll a 6 for a bonus roll, and land on AI to send it back to Start.'
+      : isPacking
+        ? 'Select each school item from the tray and click an open pocket in your backpack before the school bus timer runs out!'
+        : inferred.category === 'sports'
+          ? 'Move with your Mouse or Arrow Left/Right (A/D) to catch every incoming ball before it drops!'
+          : 'Move with your Mouse or Arrow Left/Right (A/D) to dodge red hazards and collect green power orbs!',
+    category: isLudo ? 'board' : inferred.category,
+    thumbnailEmoji: isLudo ? '🎲' : inferred.emoji,
     accentColor: inferred.accentColor,
     htmlCode,
     source: 'builtin',
+    message: fallbackReason
+      ? `Arcade Engine fallback (${fallbackReason})`
+      : undefined,
   };
 }
