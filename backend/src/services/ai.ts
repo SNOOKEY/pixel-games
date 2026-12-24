@@ -561,6 +561,164 @@ render();
 </html>`;
 }
 
+function buildCrossingGame(params: {
+  title: string;
+  accentColor: string;
+  emoji: string;
+}): string {
+  const safeTitle = params.title.replace(/[<>&"']/g, '');
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>${safeTitle}</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#0c0811;color:#fdf8ee;font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;overflow:hidden}
+  .hud{display:flex;gap:16px;align-items:center;margin-bottom:8px;font-weight:700;font-size:14px}
+  .badge{background:${params.accentColor};color:#0c0811;padding:3px 10px;border-radius:999px;font-size:12px}
+  canvas{border:3px solid #ffb703;border-radius:12px;background:#160f20;max-width:96vw;height:auto;touch-action:none}
+  button{margin-top:8px;background:#ef233c;color:#fff;border:2px solid #fdf8ee;border-radius:8px;padding:7px 14px;font-weight:700;cursor:pointer}
+</style>
+</head>
+<body>
+  <div class="hud">
+    <span class="badge">${params.emoji} ${safeTitle}</span>
+    <span id="score">Crossings: 0</span>
+    <span id="lives">Lives: 3</span>
+  </div>
+  <canvas id="c" width="700" height="400"></canvas>
+  <button id="restart" style="display:none">Play Again</button>
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const scoreEl = document.getElementById('score');
+const livesEl = document.getElementById('lives');
+const restartBtn = document.getElementById('restart');
+
+let px = 350, py = 370, score = 0, lives = 3, over = false;
+const lanes = [
+  { y: 80, speed: 3.2, dir: 1, color: '#ef233c', cars: [40, 240, 480] },
+  { y: 145, speed: 4.1, dir: -1, color: '#ff6b9d', cars: [100, 340, 560] },
+  { y: 215, speed: 3.6, dir: 1, color: '#38bdf8', cars: [0, 220, 450] },
+  { y: 285, speed: 4.6, dir: -1, color: '#ffb703', cars: [80, 300, 540] },
+];
+
+function reset(){
+  px = 350; py = 370; score = 0; lives = 3; over = false;
+  restartBtn.style.display = 'none';
+  scoreEl.textContent = 'Crossings: 0';
+  livesEl.textContent = 'Lives: 3';
+}
+restartBtn.onclick = reset;
+
+window.addEventListener('keydown', e => {
+  if (over) return;
+  const step = 28;
+  if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') py -= step;
+  if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') py += step;
+  if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') px -= step;
+  if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') px += step;
+  px = Math.max(20, Math.min(canvas.width - 20, px));
+  py = Math.max(24, Math.min(canvas.height - 20, py));
+});
+
+canvas.addEventListener('pointerdown', e => {
+  if (over) return;
+  const r = canvas.getBoundingClientRect();
+  const tx = ((e.clientX - r.left) / r.width) * canvas.width;
+  const ty = ((e.clientY - r.top) / r.height) * canvas.height;
+  if (Math.abs(tx - px) > Math.abs(ty - py)) {
+    px += tx > px ? 32 : -32;
+  } else {
+    py += ty > py ? 32 : -32;
+  }
+  px = Math.max(20, Math.min(canvas.width - 20, px));
+  py = Math.max(24, Math.min(canvas.height - 20, py));
+});
+
+function loop(){
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Safe goal zone & start zone
+  ctx.fillStyle = 'rgba(6,214,160,0.18)';
+  ctx.fillRect(0, 0, canvas.width, 48);
+  ctx.fillRect(0, 345, canvas.width, 55);
+
+  // Road lanes
+  ctx.strokeStyle = 'rgba(255,255,255,0.15)';
+  ctx.setLineDash([12, 12]);
+  for (const lane of lanes){
+    ctx.beginPath();
+    ctx.moveTo(0, lane.y + 18);
+    ctx.lineTo(canvas.width, lane.y + 18);
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+
+  if (!over){
+    for (const lane of lanes){
+      const boost = 1 + score * 0.08;
+      for (let i = 0; i < lane.cars.length; i++){
+        lane.cars[i] += lane.speed * lane.dir * boost;
+        if (lane.dir === 1 && lane.cars[i] > canvas.width + 60) lane.cars[i] = -70;
+        if (lane.dir === -1 && lane.cars[i] < -70) lane.cars[i] = canvas.width + 60;
+        const cx = lane.cars[i];
+        ctx.fillStyle = lane.color;
+        ctx.beginPath();
+        ctx.roundRect(cx, lane.y - 16, 62, 32, 8);
+        ctx.fill();
+
+        if (px + 12 > cx && px - 12 < cx + 62 && py + 12 > lane.y - 16 && py - 12 < lane.y + 16){
+          lives = Math.max(0, lives - 1);
+          livesEl.textContent = 'Lives: ' + lives;
+          px = 350; py = 370;
+          if (lives <= 0){
+            over = true;
+            restartBtn.style.display = 'inline-block';
+          }
+        }
+      }
+    }
+    if (py <= 44){
+      score += 1;
+      scoreEl.textContent = 'Crossings: ' + score;
+      py = 370;
+    }
+  } else {
+    for (const lane of lanes){
+      for (const cx of lane.cars){
+        ctx.fillStyle = lane.color;
+        ctx.beginPath();
+        ctx.roundRect(cx, lane.y - 16, 62, 32, 8);
+        ctx.fill();
+      }
+    }
+  }
+
+  // Player
+  ctx.fillStyle = '#06d6a0';
+  ctx.beginPath();
+  ctx.arc(px, py, 14, 0, Math.PI * 2);
+  ctx.fill();
+
+  if (over){
+    ctx.fillStyle = 'rgba(12,8,17,0.78)';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#ffb703';
+    ctx.font = 'bold 34px system-ui';
+    ctx.textAlign = 'center';
+    ctx.fillText('GAME OVER — CROSSINGS: ' + score, canvas.width / 2, canvas.height / 2);
+  }
+  requestAnimationFrame(loop);
+}
+loop();
+</script>
+</body>
+</html>`;
+}
+
 function buildBuiltinHtmlGame(params: {
   prompt: string;
   title: string;
@@ -569,6 +727,9 @@ function buildBuiltinHtmlGame(params: {
   emoji: string;
 }): string {
   const lower = params.prompt.toLowerCase();
+  if (/cross|road|frogger|traffic|highway|street|bridge/.test(lower)) {
+    return buildCrossingGame(params);
+  }
   if (/ludo|dice|board|snakes|monopoly|token/.test(lower)) {
     return buildLudoBoardGame(params);
   }
@@ -651,6 +812,7 @@ function loop(){
   ctx.fill();
 
   for (let i = items.length - 1; i >= 0; i--){
+    if (over) break;
     const it = items[i];
     it.y += it.vy;
     ctx.fillStyle = it.good ? '#06d6a0' : '#ef233c';
@@ -662,7 +824,7 @@ function loop(){
       if (it.good){
         score += 10;
       } else {
-        lives -= 1;
+        lives = Math.max(0, lives - 1);
       }
       items.splice(i, 1);
       scoreEl.textContent = 'Score: ' + score;
@@ -673,7 +835,7 @@ function loop(){
 
     if (it.y > canvas.height + 20){
       if (isSports && it.good){
-        lives -= 1;
+        lives = Math.max(0, lives - 1);
         livesEl.textContent = 'Misses Left: ' + lives;
         if (lives <= 0) { over = true; restartBtn.style.display = 'inline-block'; }
       } else if (!isSports && !it.good) {
